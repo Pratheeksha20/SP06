@@ -1,0 +1,29 @@
+name: docker
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: SP06-iac-drift-agent
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker compose build
+      - name: Start and wait until healthy
+        run: docker compose up -d --wait
+      - name: Show proof
+        run: |
+          docker compose ps
+          curl --fail http://127.0.0.1:8006/health
+      - name: Show logs if it failed
+        if: failure()
+        run: docker compose logs
+      - name: Stop
+        if: always()
+        run: docker compose down
