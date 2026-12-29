@@ -27,10 +27,18 @@ def main() -> int:
     cmd = sys.argv[1] if len(sys.argv) > 1 else "demo"
     if cmd == "demo":
         return 0 if run_demo() else 1
-    if cmd == "serve":
+    if cmd in ("serve", "serve-aws"):
         import uvicorn
+        if cmd == "serve-aws":
+            from .aws_start import prepare
+            if len(sys.argv) != 3:
+                print("usage: python -m sp06 serve-aws REGION")
+                return 2
+            if not prepare(sys.argv[2]):
+                return 2
         connect_ai()
-        uvicorn.run("sp06.api:app", host="127.0.0.1", port=8006)
+        # Only Docker sets SP06_HOST. Its port is published on this computer only.
+        uvicorn.run("sp06.api:app", host=os.environ.get("SP06_HOST", "127.0.0.1"), port=8006)
         return 0
     if cmd == "mcp":
         from .ai.mcp_server import main as serve_mcp
@@ -39,7 +47,7 @@ def main() -> int:
     if cmd == "adduser" and len(sys.argv) == 4:
         from .auth import add_user_interactive
         return add_user_interactive(sys.argv[2], sys.argv[3])
-    print("usage: python -m sp06 [demo | serve | mcp | adduser NAME requester|approver|admin]")
+    print("usage: python -m sp06 [demo | serve | serve-aws REGION | mcp | adduser NAME requester|approver|admin]")
     return 2
 
 

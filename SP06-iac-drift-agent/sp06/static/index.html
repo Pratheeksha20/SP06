@@ -202,6 +202,7 @@ async function init(){
   if(!r.ok)return;
   ME=await r.json();$("bk").textContent=ME.backend;$("acct").textContent=ME.account;$("aion").textContent=ME.ai;$("aion").title="Workflow: "+ME.engine;
   $("who").textContent=ME.name+" · "+ME.role;$("bOut").classList.remove("hide");
+  if(ME.backend!=="sim"){$("region").innerHTML=ME.regions.map(r=>`<option>${esc(r)}</option>`).join("");$("bk").textContent="REAL AWS"}
   $("login").classList.add("hide");$("app").classList.remove("hide");
   if(!$("owner").value)$("owner").value=ME.name;
   document.querySelectorAll("[data-role]").forEach(b=>{b.disabled=!can(...b.dataset.role.split(" "));if(b.disabled)b.title="Needs role: "+b.dataset.role.replace(" "," or ")});

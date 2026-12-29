@@ -17,7 +17,7 @@ from .engine import make_runner
 from .models import ResourceSpec
 from .trace import Trace
 
-REPLAN_CODES = {"digest_mismatch", "stale_plan", "expired", "bad_signature"}
+REPLAN_CODES = {"digest_mismatch", "stale_plan", "expired", "bad_signature", "apply_failed"}
 
 
 class Workflow:

@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -20,6 +20,7 @@ from .ai import advisor, graph, model
 from .catalog import Corpus
 from .config import Settings
 from .engine import SimConsole
+from .redact import redact
 from .validator import independent_validate
 from .workflow import Workflow
 
@@ -31,6 +32,12 @@ SignedIn = Depends(current_user)
 cfg = Settings()
 corpus = Corpus()
 STATIC = Path(__file__).parent / "static"
+
+
+@app.exception_handler(RuntimeError)
+async def tool_error(request: Request, e: RuntimeError):
+    """Shows why Terraform failed, without account numbers or keys."""
+    return JSONResponse({"detail": re.sub(r"\d{12}", "[account]", str(redact(str(e))))[:400]}, status_code=502)
 
 
 @app.middleware("http")
@@ -101,7 +108,7 @@ def logout(request: Request, response: Response):
 
 @app.get("/me")
 def me(user: User = SignedIn):
-    return {"name": user.name, "role": user.role, "account": cfg.account_id, "backend": cfg.backend,
+    return {"name": user.name, "role": user.role, "account": cfg.account_id, "backend": cfg.backend, "regions": cfg.allowed_regions,
             "engine": graph.engine(), "ai": model.model_name() if os.environ.get(model.KEY) else "off"}
 
 

@@ -27,7 +27,7 @@ class TerraformRunner:
         if profile:
             env["AWS_PROFILE"] = profile
         r = subprocess.run([self.bin, *args], cwd=self.dir, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", env=env)
+                           encoding="utf-8", errors="replace", env=env, timeout=900)
         if check and r.returncode != 0:
             raise RuntimeError(f"terraform {args[0]} failed: {r.stderr.strip()[:500]}")
         return r

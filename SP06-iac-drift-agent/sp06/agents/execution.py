@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import secrets
 import shutil
+import subprocess
 from pathlib import Path
 
 from .. import approval as appr
@@ -30,6 +31,8 @@ class ExecutionAgent:
             return self._blocked(approval, "stale_plan", str(e))
         except DestroyNotAuthorized as e:
             return self._blocked(approval, "destroy_not_authorized", str(e))
+        except (RuntimeError, subprocess.TimeoutExpired) as e:  # some resources may exist now; a new plan shows the truth
+            return self._blocked(approval, "apply_failed", str(e))
         finally:
             sealed.unlink(missing_ok=True)
         verify = self.runner.plan(Path(verify_dir) / "verify.tfplan.json")

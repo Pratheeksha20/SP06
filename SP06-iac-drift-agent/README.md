@@ -60,6 +60,35 @@ Use two browser windows: a normal one for the requester and a private one for th
 
 ---
 
+## 2c. Run it in Docker (simulator)
+
+```powershell
+docker compose build
+docker compose run --rm app adduser pratheeksha requester
+docker compose run --rm app adduser shreya approver
+docker compose run --rm app adduser labadmin admin
+docker compose up -d --wait
+docker compose ps
+```
+
+Users and runs live in the named volume `sp06-data`, separate from the ones on your laptop. `up` starts without AI. To use AI, run
+`docker compose down`, then `docker compose run --rm --service-ports app serve` and paste the key at the hidden prompt.
+The container has no Terraform and no AWS access.
+
+## 2d. Run it on real AWS
+
+You need Terraform 1.6 or newer and a working AWS CLI login. Then:
+
+```powershell
+.\.venv\Scripts\python.exe -m sp06 serve-aws us-east-1
+```
+
+It shows the account and region, and starts only after you type `YES`. Real runs are stored in `runs-aws/`. **Never delete that
+folder while AWS resources exist:** it holds the Terraform state that cleanup needs. The lab buttons for manual changes are off in
+this mode; change a tag in the AWS console instead. When you finish, sign in as admin and click *Cleanup*.
+
+---
+
 ## 3. Features
 
 **Workflow**
@@ -193,7 +222,7 @@ Run only one group while developing:
   `terraform` command that answers in the nested shape the AWS provider uses. OPA and Checkov run automatically if installed;
   the Rego files in `policies/` have not been run on this machine (`opa test policies` runs them).
 - **AI:** a free Gemini model explains plans and drift and can fill in the request form. Without a key or network, fixed rules write the explanation.
-- **Not used:** pgvector, Docker, Jenkins and Infracost. Document search is a local TF-IDF search.
+- **Not used:** pgvector, Jenkins and Infracost. The Docker files have not been run by their author yet. Document search is a local TF-IDF search.
 
 ## 8. Troubleshooting
 

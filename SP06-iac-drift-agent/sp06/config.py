@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @dataclass
 class Settings:
-    runs_root: Path = ROOT / "runs"
+    runs_root: Path | None = None  # default: runs/ for the simulator, runs-aws/ for real AWS
     # The one sandbox account (NFR-02 binding). The default is a dummy number for the simulator.
     account_id: str = field(default_factory=lambda: os.environ.get("SP06_ACCOUNT_ID", "111122223333"))
     workspace: str = "lab"
@@ -35,7 +35,9 @@ class Settings:
     clock: Callable[[], float] = time.time
 
     def __post_init__(self) -> None:
-        self.runs_root = Path(self.runs_root)
+        # Simulated and real runs must never share a folder: the AWS one holds the real Terraform state.
+        default = ROOT / ("runs" if self.backend == "sim" else "runs-aws")
+        self.runs_root = Path(self.runs_root or os.environ.get("SP06_RUNS_DIR") or default)
 
     def approval_key(self) -> bytes:
         env = os.environ.get("SP06_APPROVAL_KEY")
