@@ -1,0 +1,39 @@
+name: terraform
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: SP06-iac-drift-agent
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - name: Let the project generate its Terraform code
+        run: |
+          pip install -r requirements.txt
+          python -m sp06 demo
+      - name: Check the generated code with real Terraform
+        run: |
+          cd artifacts/demo-runs/req-*
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+  policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: open-policy-agent/setup-opa@v2
+      - name: Test the OPA policy rules
+        run: opa test policies -v
