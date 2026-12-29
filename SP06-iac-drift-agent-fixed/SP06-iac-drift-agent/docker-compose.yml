@@ -1,0 +1,17 @@
+name: planproof
+services:
+  app:
+    build: .
+    image: planproof:1.1.0
+    ports:
+      - "127.0.0.1:8006:8006" # this computer only
+    volumes:
+      - sp06-data:/data
+    environment:
+      SP06_BACKEND: sim
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+
+volumes:
+  sp06-data:
