@@ -90,6 +90,7 @@ button.warn{background:linear-gradient(135deg,#d97706,#fbbf24);color:#321}
   <div><h1>Drift Guardian</h1><div class="sub">SP-06 · AI-powered provisioning &amp; drift management · sandbox only</div></div>
   <div class="sp"></div>
   <span class="pill"><span class="dot"></span><b id="bk">sim</b> backend</span>
+  <span class="pill">AI <b id="aion">off</b></span>
   <span class="pill">account <b id="acct">–</b></span>
   <span class="pill">run <b id="runlbl">none</b></span>
   <span class="pill"><b id="who">not signed in</b></span>
@@ -107,6 +108,8 @@ button.warn{background:linear-gradient(135deg,#d97706,#fbbf24);color:#321}
 <div class="grid">
 <div class="col">
   <div class="card"><h2>① Request</h2>
+    <label for="say">Describe it in plain English (optional)</label><input id="say" maxlength="300" placeholder="A sandbox in us-east-1 for siri, 20 dollars a month">
+    <div class="btns" style="margin-bottom:6px"><button class="ghost" data-role="requester" onclick="draft()">Fill the form with AI</button></div>
     <label>Owner</label><input id="owner">
     <div class="row"><div><label>Region</label><select id="region"><option>us-east-1</option><option>eu-west-1</option><option>ap-south-1</option></select></div>
     <div><label>Environment</label><select id="env"><option>sandbox</option><option>dev</option><option>prod</option></select></div></div>
@@ -142,6 +145,7 @@ button.warn{background:linear-gradient(135deg,#d97706,#fbbf24);color:#321}
 
   <div id="p-main" class="col">
     <div class="card"><h2>Live resources <span class="pill" style="margin-left:auto">serial <b id="serial">0</b></span></h2><div class="res" id="res"><div class="empty" style="grid-column:1/-1">Nothing provisioned yet</div></div></div>
+    <div class="card"><h2>Explanation <span class="pill" style="margin-left:auto" id="aisrc"></span></h2><div id="ai" class="empty">No plan to explain yet</div></div>
     <div class="card"><h2>Plans</h2><div id="plans"><div class="empty">No plans yet</div></div>
       <div class="btns" id="planbtns">
         <button class="ok" id="bApprove" onclick="approve()">Approve latest</button>
@@ -196,7 +200,7 @@ document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
 async function init(){
   const r=await fetch("/me");
   if(!r.ok)return;
-  ME=await r.json();$("bk").textContent=ME.backend;$("acct").textContent=ME.account;
+  ME=await r.json();$("bk").textContent=ME.backend;$("acct").textContent=ME.account;$("aion").textContent=ME.ai;$("aion").title="Workflow: "+ME.engine;
   $("who").textContent=ME.name+" · "+ME.role;$("bOut").classList.remove("hide");
   $("login").classList.add("hide");$("app").classList.remove("hide");
   if(!$("owner").value)$("owner").value=ME.name;
@@ -226,7 +230,7 @@ function latest(){return OV&&OV.plans.find(p=>p.plan_id===OV.latest_plan_id)}
 
 function render(aud,val){
   $("runlbl").textContent=RUN||"none";
-  renderSteps(val);renderRes();renderPlans();renderCost();renderValid(val);renderAudit(aud);renderHist();renderDrift();
+  renderSteps(val);renderRes();renderPlans();renderAI();renderCost();renderValid(val);renderAudit(aud);renderHist();renderDrift();
   const L=latest();
   $("bApprove").disabled=!can("approver")||!L||L.approved||L.decision==="deny";
   $("bApply").disabled=!can("requester","admin")||!L||!L.approved||L.applied;
@@ -262,6 +266,27 @@ function renderPlans(){
     ${p.violations.map(v=>`<div class="viol">✕ ${esc(v.rule)} ${esc(v.message)}</div>`).join("")}
     <div class="mono">sha256 ${esc(p.digest.slice(0,32))}…</div></div>`).join("");
 }
+function renderAI(){
+  const L=latest(),a=L&&OV.ai&&OV.ai[L.plan_id],g=OV&&OV.graph;
+  $("aisrc").textContent=!a?"":a.source==="ai"?"written by "+a.model:"fixed rules";
+  if(!a){$("ai").className="empty";$("ai").textContent=L?"No explanation for this plan. Read the plan itself.":"No plan to explain yet";return}
+  $("ai").className="";
+  const col={looks_routine:"b-allow",needs_care:"b-update",ask_a_person:"b-deny"}[a.attention];
+  $("ai").innerHTML=`<div class="h"><span class="badge ${col}">${esc(a.attention.replace(/_/g," ").toUpperCase())}</span></div>
+    <p style="margin:8px 0">${esc(a.summary)}</p>${a.points.map(p=>`<div class="chk"><span>•</span><div>${esc(p)}</div></div>`).join("")}
+    ${a.ignored_instructions?'<div class="viol">Hidden instruction found in the data. It was ignored and recorded.</div>':""}
+    <div class="mono">sources: ${esc(a.citations.join(", "))}</div>
+    <div class="mono">advice only; a person decides</div>
+    ${g?`<div class="mono">${esc(g.engine)}: ${esc(g.path.join(" → "))} → ${esc(g.status.replace(/_/g," "))}</div>`:""}`;
+}
+async function draft(){const t=$("say").value.trim();if(!t){toast("Describe the request first","e");return}
+  toast("Reading your request…");
+  try{const r=await api("POST","/ai/draft-request",{text:t}),f=r.fields;
+    for(const [k,id] of [["owner","owner"],["region","region"],["environment","env"],["budget_usd_month","budget"],["vpc_cidr","cidr"]]){
+      if(f[k]===undefined)continue;const el=$(id);
+      if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===f[k])){toast(k+" "+f[k]+" is not offered here","e");continue}
+      el.value=f[k]}
+    toast(r.source==="ai"?"Form filled by AI. Check it before you submit.":r.note,r.source==="ai"?"s":"e")}catch(e){}}
 function renderCost(){
   const L=latest();if(!L){$("cost").textContent="$0.00";$("costlines").innerHTML="";return}
   $("cost").textContent="$"+L.cost.monthly_usd.toFixed(2);

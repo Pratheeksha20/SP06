@@ -16,7 +16,7 @@ You need Python 3.11 or newer and Git. The simulator needs nothing else.
 ```powershell
 # In the project folder
 py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-ai.txt
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m sp06 demo
 ```
@@ -115,6 +115,25 @@ Use two browser windows: a normal one for the requester and a private one for th
 
 ---
 
+### LangGraph, AI and MCP
+
+`sp06/ai/graph.py` runs the six roles as one LangGraph workflow. It stops before approval, and saves a checkpoint after each
+step in `runs/checkpoints.sqlite`. If LangGraph is not installed, the same steps run in plain Python and the dashboard says so.
+
+| The AI can | The AI cannot |
+|---|---|
+| Explain a plan or drift, with a document ID and version | Approve, apply, or start the apply step |
+| Suggest values for the request form | Submit the form, or skip validation |
+| Raise the warning level | Lower the warning level set by the rules, or change a policy |
+
+`serve` asks for the Gemini key at a hidden prompt and keeps it in memory only. Gemini's free tier may use what you send to improve
+Google products, so only a redacted summary is sent: no state, plan files, keys or account numbers. Text in a tag or request that
+looks like an instruction is removed, ignored and recorded in the audit log.
+
+`python -m sp06 mcp` starts a read-only MCP server with six tools. Approve and apply are not among them.
+
+---
+
 ## 4. Outputs
 
 After `python -m sp06 demo`, look in `artifacts/`:
@@ -158,6 +177,8 @@ Run only one group while developing:
 | `SP06_ACCOUNT_ID`, `SP06_ALLOWED_REGIONS` | environment | dummy account; `us-east-1,eu-west-1`. The account ID is required for real Terraform |
 | `SP06_PLAN_PROFILE`, `SP06_APPLY_PROFILE` | environment | separate AWS profiles for planning and applying |
 | `SP06_USERS_FILE` | environment | `users.json` |
+| `GOOGLE_API_KEY` | hidden prompt or environment | none, so the AI is off |
+| `SP06_AI_MODEL`, `SP06_AI_TIMEOUT` | environment | `gemini-3.8-flash`, 20 seconds |
 | `SP06_BACKEND` | environment | `sim` (use `terraform` for the real CLI) |
 | `SP06_APPROVAL_KEY` | environment | random key saved in `runs/.approval_key` |
 | `SP06_CLEANUP_TOKEN` | environment | unset, so cleanup is denied |
@@ -171,7 +192,8 @@ Run only one group while developing:
 - **Not run against AWS yet:** `sp06/engine/real.py` (real Terraform, `SP06_BACKEND=terraform`). Its tests use a fake
   `terraform` command that answers in the nested shape the AWS provider uses. OPA and Checkov run automatically if installed;
   the Rego files in `policies/` have not been run on this machine (`opa test policies` runs them).
-- **Not used:** an LLM, LangGraph/LangChain, pgvector and Infracost. The agents are deterministic and retrieval is a local TF-IDF search.
+- **AI:** a free Gemini model explains plans and drift and can fill in the request form. Without a key or network, fixed rules write the explanation.
+- **Not used:** pgvector, Docker, Jenkins and Infracost. Document search is a local TF-IDF search.
 
 ## 8. Troubleshooting
 

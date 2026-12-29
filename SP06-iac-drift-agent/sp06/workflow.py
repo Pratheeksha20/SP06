@@ -63,21 +63,32 @@ class Workflow:
         (self.dir / "ctx.json").write_text(json.dumps(self.ctx, indent=2, default=str), encoding="utf-8", newline="\n")
 
     # ---- design + generate ---------------------------------------------
-    def _design_and_generate(self, spec: ResourceSpec) -> dict:
+    def design(self, spec: ResourceSpec | None = None) -> dict:
+        spec = spec or self.spec
         selection = architecture.run(spec, self.corpus)
         self.trace.step("architecture", "select_modules", input={"needs": spec.needs, "environment": spec.request.environment,
                         "budget": spec.request.budget_usd_month},
                         evidence=[{"module": s["module_id"], "rag_score": s["score"]} for s in selection["selected"]],
                         output={"selected": [s["module_id"] for s in selection["selected"]],
                                 "rejected": selection["rejected"], "est_cost": selection["est_monthly_cost_usd"]})
+        self.ctx["selection"] = selection
+        self._save()
+        return selection
+
+    def generate(self, spec: ResourceSpec | None = None) -> None:
+        spec, selection = spec or self.spec, self.ctx["selection"]
         gen = iac.generate(spec, selection, self.dir, self.cfg.account_id)
         val = iac.validate(self.runner)
         self.trace.step("iac", "generate_and_validate", tool_call={"tool": "terraform init/fmt/validate", "workdir": str(self.dir.name)},
                         output={"files": gen["files"], "validation_ok": val["ok"]})
         if not val["ok"]:
             raise RuntimeError(f"generated configuration failed validation: {val}")
-        self.ctx.update(spec=spec.model_dump(), selection=selection, protected_digest=gen["protected_digest"])
-        return selection
+        self.ctx.update(spec=spec.model_dump(), protected_digest=gen["protected_digest"])
+        self._save()
+
+    def _design_and_generate(self, spec: ResourceSpec) -> None:
+        self.design(spec)
+        self.generate(spec)
 
     # ---- plan -----------------------------------------------------------
     def _plan(self, kind: str, refresh_only: bool = False, requested_by: str | None = None) -> dict:
@@ -115,7 +126,11 @@ class Workflow:
 
     def prepare(self) -> dict:
         """FR-02/FR-03: generate, validate, plan, policy-check, export evidence."""
-        self._design_and_generate(self.spec)
+        self.design()
+        self.generate()
+        return self.initial_plan()
+
+    def initial_plan(self) -> dict:
         bundle = self._plan("initial")
         (self.dir / "evidence").mkdir(exist_ok=True)
         (self.dir / "evidence" / f"{bundle['plan_id']}.policy.json").write_text(json.dumps(bundle["policy"], indent=2), encoding="utf-8", newline="\n")
@@ -295,5 +310,6 @@ class Workflow:
                              "approved": v["plan_id"] in self.ctx["approvals"],
                              "applied": v.get("applied", False)}
                           for v in self.ctx["plans"].values()],
+                "graph": self.ctx.get("graph"), "ai": self.ctx.get("ai", {}),
                 "selection": self.ctx.get("selection"), "drift": self.ctx.get("drift"),
                 "drift_history": self.ctx.get("drift_history", [])}

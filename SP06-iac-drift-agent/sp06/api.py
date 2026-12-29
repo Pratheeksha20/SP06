@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 from pathlib import Path
@@ -15,6 +16,7 @@ from . import auth
 from .auth import User, current_user, require
 from .agents.architecture import SelectionError
 from .agents.requirements import RequestError
+from .ai import advisor, graph, model
 from .catalog import Corpus
 from .config import Settings
 from .engine import SimConsole
@@ -99,7 +101,8 @@ def logout(request: Request, response: Response):
 
 @app.get("/me")
 def me(user: User = SignedIn):
-    return {"name": user.name, "role": user.role, "account": cfg.account_id, "backend": cfg.backend}
+    return {"name": user.name, "role": user.role, "account": cfg.account_id, "backend": cfg.backend,
+            "engine": graph.engine(), "ai": model.model_name() if os.environ.get(model.KEY) else "off"}
 
 
 @app.get("/catalog/search")
@@ -110,8 +113,8 @@ def catalog_search(q: str, kind: str | None = None, user: User = SignedIn):
 @app.post("/requests")
 def submit(body: dict, user: User = Requester):
     try:
-        wf = Workflow.create(cfg, body, user.name)
-        return {"run_id": wf.run_id, "plan": wf.prepare()}
+        out = graph.run(cfg, "provision", user.name, request=body)
+        return {"run_id": out["run_id"], "plan": out["result"], "status": out["status"], "path": out["path"]}
     except RequestError as e:
         raise HTTPException(422, e.errors)
     except SelectionError as e:
@@ -125,12 +128,24 @@ def approve(run_id: str, body: ApproveBody, user: User = Approver):
 
 @app.post("/runs/{run_id}/apply")
 def apply(run_id: str, body: ApplyBody, user: User = Operator):
-    return _wf(run_id, user).apply(body.plan_id)
+    wf = _wf(run_id, user)
+    return graph.run(cfg, "apply", user.name, run_id=run_id, plan_id=body.plan_id or wf.ctx["latest_plan_id"])["result"]
 
 
 @app.post("/runs/{run_id}/drift/detect")
 def drift_detect(run_id: str, body: DriftBody, user: User = Requester):
-    return _wf(run_id, user).detect_drift(body.intent)
+    _wf(run_id, user)
+    return graph.run(cfg, "drift", user.name, run_id=run_id, intent=body.intent)["result"]
+
+
+class DraftBody(BaseModel):
+    text: str
+
+
+@app.post("/ai/draft-request")
+def draft_request(body: DraftBody, user: User = Requester):
+    """Only fills in the form. Nothing is created until a person checks and submits it."""
+    return advisor.draft_request(body.text)
 
 
 @app.post("/runs/{run_id}/drift/accept")
