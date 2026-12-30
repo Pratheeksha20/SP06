@@ -25,6 +25,7 @@ os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")  # checkpoints may onl
 class State(TypedDict, total=False):
     task: str
     request: dict
+    new_id: str | None
     actor: str
     run_id: str
     plan_id: str | None
@@ -44,7 +45,7 @@ def nodes(cfg: Settings) -> dict:
         return lambda s: {**fn(s), "path": s.get("path", []) + [name]}
 
     def requirements(s):
-        return {"run_id": Workflow.create(cfg, s["request"], s["actor"]).run_id, "status": "investigating"}
+        return {"run_id": Workflow.create(cfg, s["request"], s["actor"], s.get("new_id")).run_id, "status": "investigating"}
 
     def architecture(s):
         load(s).design()

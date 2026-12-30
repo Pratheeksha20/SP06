@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 
 class ResourceRequest(BaseModel):
     """FR-01: typed request with owner, region, environment and budget."""
+    title: str = Field(default="", max_length=80)
     owner: str = Field(pattern=r"^[a-z][a-z0-9._-]{2,31}$")
     region: str = Field(pattern=r"^[a-z]{2}-[a-z]+-\d$")
     environment: Literal["sandbox", "dev", "prod"]  # prod parses; policy denies it
@@ -19,6 +20,11 @@ class ResourceRequest(BaseModel):
     want_network: bool = True
     want_storage: bool = True
     vpc_cidr: str = "10.20.0.0/24"
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, v: str) -> str:
+        return " ".join(v.split())
 
     @field_validator("vpc_cidr")
     @classmethod

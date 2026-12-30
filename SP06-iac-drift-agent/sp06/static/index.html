@@ -3,401 +3,293 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SP-06 · Drift Guardian</title>
+<title>Drift Guardian SP-06</title>
 <style>
-:root{--bg:#070914;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.11);--txt:#e9ecff;--mut:#98a0c8;
---a:#7c5cff;--b:#22d3ee;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--r:18px}
-*{box-sizing:border-box}html,body{margin:0}
-body{background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;min-height:100vh;overflow-x:hidden}
-body:before,body:after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(110px);opacity:.45}
-body:before{width:520px;height:520px;background:var(--a);top:-160px;left:-120px;animation:fl 18s ease-in-out infinite alternate}
-body:after{width:560px;height:560px;background:var(--b);bottom:-220px;right:-140px;opacity:.28;animation:fl 22s ease-in-out infinite alternate-reverse}
-@keyframes fl{to{transform:translate(90px,60px) scale(1.15)}}
-.wrap{max-width:1280px;margin:0 auto;padding:26px 22px 60px}
-header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
-.logo{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center;font-size:24px;box-shadow:0 8px 30px rgba(124,92,255,.5)}
-h1{font-size:24px;margin:0;letter-spacing:-.02em;background:linear-gradient(90deg,#fff,#b9c2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--mut);font-size:12px}
-.sp{flex:1}
-.pill{padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:12px;color:var(--mut)}
-.pill b{color:var(--txt);font-weight:600}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;box-shadow:0 0 10px var(--ok)}
-.steps{display:flex;gap:6px;margin-bottom:22px;flex-wrap:wrap}
-.step{flex:1;min-width:120px;padding:11px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--mut);position:relative;transition:.3s}
-.step i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.08);margin-right:8px;font-size:12px}
-.step.done{color:var(--txt);border-color:rgba(52,211,153,.5);background:linear-gradient(135deg,rgba(52,211,153,.14),rgba(52,211,153,.03))}
-.step.done i{background:var(--ok);color:#052;font-weight:700}
-.step.bad{color:var(--txt);border-color:rgba(251,113,133,.6);background:rgba(251,113,133,.1)}
-.step.bad i{background:var(--bad);color:#300}
-.grid{display:grid;grid-template-columns:340px 1fr;gap:18px}
-@media(max-width:980px){.grid{grid-template-columns:1fr}}
-.col{display:flex;flex-direction:column;gap:18px;min-width:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;backdrop-filter:blur(18px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
-.card h2{margin:0 0 12px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;gap:8px}
-label{display:block;font-size:11px;color:var(--mut);margin:10px 0 4px}
-input,select{width:100%;padding:9px 11px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--txt);font:inherit;outline:none}
-input:focus,select:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
-select option{background:#14172b}
-.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
-button{cursor:pointer;border:0;border-radius:12px;padding:10px 14px;font:600 13px inherit;color:#fff;background:linear-gradient(135deg,var(--a),#5b8cff);box-shadow:0 6px 20px rgba(124,92,255,.35);transition:.2s}
-button:hover{transform:translateY(-2px);filter:brightness(1.12)}button:active{transform:none}
-button:disabled{opacity:.4;pointer-events:none}
-button.ghost{background:rgba(255,255,255,.07);box-shadow:none;border:1px solid var(--line);font-weight:500}
-button.ok{background:linear-gradient(135deg,#10b981,#34d399);color:#032}
-button.bad{background:linear-gradient(135deg,#e11d48,#fb7185)}
-button.warn{background:linear-gradient(135deg,#d97706,#fbbf24);color:#321}
-.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
-.tab{padding:8px 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mut);cursor:pointer;font-weight:500}
-.tab.on{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;border-color:transparent}
-.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.rc{border-radius:15px;padding:13px;border:1px solid var(--line);background:rgba(0,0,0,.22);position:relative;overflow:hidden;transition:.3s}
-.rc.drift{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn),0 0 28px rgba(251,191,36,.28);animation:pu 2s infinite}
-@keyframes pu{50%{box-shadow:0 0 0 1px var(--warn),0 0 8px rgba(251,191,36,.1)}}
-.rc .t{font-weight:600;word-break:break-all}.rc .id{color:var(--mut);font-size:11px;margin-bottom:8px;font-family:ui-monospace,Menlo,monospace}
-.tag{display:inline-block;margin:2px 3px 2px 0;padding:2px 8px;border-radius:7px;background:rgba(124,92,255,.18);font-size:11px;font-family:ui-monospace,Menlo,monospace}
-.tag.x{background:rgba(251,191,36,.2);color:var(--warn)}
-.badge{padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;letter-spacing:.03em}
-.b-create{background:rgba(52,211,153,.18);color:var(--ok)}.b-update{background:rgba(251,191,36,.18);color:var(--warn)}
-.b-delete,.b-delete\+create{background:rgba(251,113,133,.2);color:var(--bad)}
-.b-allow{background:rgba(52,211,153,.2);color:var(--ok)}.b-deny{background:rgba(251,113,133,.22);color:var(--bad)}
-.plan{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:rgba(0,0,0,.2)}
-.plan.cur{border-color:var(--a);box-shadow:0 0 20px rgba(124,92,255,.25)}
-.plan .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--mut);word-break:break-all}
-.chg{font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:3px 0}
-.viol{color:var(--bad);font-size:12px;margin:2px 0}
-.empty{color:var(--mut);padding:18px;text-align:center}
-.tl{border-left:2px solid var(--line);margin-left:6px;padding-left:16px}
-.ev{position:relative;margin-bottom:12px}.ev:before{content:"";position:absolute;left:-23px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 10px var(--a)}
-.ev.bad:before{background:var(--bad);box-shadow:0 0 10px var(--bad)}.ev.good:before{background:var(--ok);box-shadow:0 0 10px var(--ok)}
-.ev b{font-size:13px}.ev .mono{font-size:10.5px}
-.rec{border-radius:14px;padding:14px;background:linear-gradient(135deg,rgba(34,211,238,.13),rgba(124,92,255,.13));border:1px solid rgba(124,92,255,.4);margin-top:12px}
-.chk{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:12.5px}.chk span{width:18px;text-align:center}
-.cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-.toast{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:9}
-.toast div{padding:12px 16px;border-radius:13px;background:#171a30;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:360px;animation:in .3s}
-.toast .e{border-color:var(--bad)}.toast .s{border-color:var(--ok)}
-@keyframes in{from{transform:translateY(14px);opacity:0}}
-.cost{font-size:30px;font-weight:700;background:linear-gradient(90deg,var(--ok),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hide{display:none!important}
+:root{--ground:#f3f6f8;--panel:#fff;--ink:#15232d;--soft:#566873;--line:#d8e0e6;--accent:#0b5a75;--accent-dark:#084459;--tint:#e6f0f4;
+--pending:#7a5200;--pending-bg:#fdf0cf;--approved:#1d6440;--approved-bg:#dcf1e4;--rejected:#9b2c2c;--rejected-bg:#fbe3e1;--on_hold:#4a4697;--on_hold-bg:#e7e6fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+h1,h2,h3,p{margin:0}h1{font-size:26px;line-height:1.25;font-weight:650;letter-spacing:-.01em}h2{font-size:18px;font-weight:650}h3{font-size:15px;font-weight:650}
+.soft{color:var(--soft)}.small{font-size:13px}.hide{display:none!important}.err{color:var(--rejected)}
+code{font:12.5px/1.5 Consolas,ui-monospace,monospace;overflow-wrap:anywhere}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover:not(:disabled),.btn:hover{border-color:var(--soft)}button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}.primary:hover:not(:disabled){background:var(--accent-dark)}
+.yes{background:var(--approved);border-color:var(--approved);color:#fff}.wait{background:var(--on_hold);border-color:var(--on_hold);color:#fff}.no{color:var(--rejected);border-color:var(--rejected)}
+:focus-visible{outline:3px solid #6db3cc;outline-offset:2px}
+input,select,textarea{font:inherit;width:100%;border:1px solid #b9c5cd;border-radius:6px;padding:8px 10px;background:#fff;color:var(--ink)}textarea{min-height:76px;resize:vertical}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+header.top{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{max-width:1120px;margin:auto;padding:10px 24px;display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:17px;color:var(--accent-dark);text-decoration:none}
+nav{display:flex;gap:4px;flex:1}nav a{color:var(--soft);text-decoration:none;font-weight:600;padding:6px 10px;border-radius:6px}nav a.on{color:var(--accent-dark);background:var(--tint)}
+.bell{position:relative}.count{background:var(--rejected);color:#fff;border-radius:10px;font-size:12px;padding:1px 7px;margin-left:6px}
+.pop{position:absolute;right:0;top:44px;width:min(380px,90vw);max-height:420px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px rgba(21,35,45,.18);text-align:left;z-index:9}
+.pop a{display:block;padding:12px 16px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.pop a:hover{background:var(--ground)}.pop a.new{background:var(--tint)}
+main{max-width:1120px;margin:auto;padding:28px 24px 48px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.sum{display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:20px}
+.sum button{border:0;border-right:1px solid var(--line);border-radius:0;text-align:left;padding:14px 18px;font-weight:400;border-bottom:3px solid transparent}.sum button:last-child{border-right:0}
+.sum b{display:block;font-size:26px;line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums}.sum button.on{border-bottom-color:var(--c,var(--accent));background:#fafcfd}
+.tools{display:grid;grid-template-columns:1fr 180px 200px;gap:12px;margin-bottom:20px}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:10px 0 28px}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.row:last-child{border-bottom:0}.row:hover{background:#f8fafb}
+.row strong{font-size:16px;font-weight:650;overflow-wrap:anywhere}.row .small{grid-column:1}.row .st{grid-row:1/3;grid-column:2}
+.st{font-weight:650;font-size:13px;padding:3px 10px;border-radius:4px;white-space:nowrap}
+.pending{color:var(--pending);background:var(--pending-bg)}.approved{color:var(--approved);background:var(--approved-bg)}.rejected{color:var(--rejected);background:var(--rejected-bg)}.on_hold{color:var(--on_hold);background:var(--on_hold-bg)}.plain{background:#e9eef1;color:var(--soft)}
+.empty{padding:28px 18px;color:var(--soft)}
+.back{display:inline-block;margin-bottom:14px;color:var(--accent);font-weight:600;text-decoration:none}.back:hover{text-decoration:underline}
+.steps{display:flex;list-style:none;padding:0;margin:0 0 20px}.steps li{flex:1;border-top:4px solid var(--line);padding-top:8px;margin-right:6px;color:var(--soft);font-size:14px}.steps li.done{border-color:var(--approved);color:var(--ink)}.steps li.now{border-color:var(--c);color:var(--ink);font-weight:650}
+.act{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:18px 20px;margin-bottom:20px}.act p{margin-top:4px;max-width:75ch}
+.act blockquote{margin:12px 0;padding:10px 14px;background:var(--b);border-radius:6px;overflow-wrap:anywhere}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+details.sec{background:var(--panel);border:1px solid var(--line);border-bottom:0}details.sec:first-of-type{border-radius:8px 8px 0 0}details.sec:last-of-type{border-bottom:1px solid var(--line);border-radius:0 0 8px 8px}
+summary{cursor:pointer;padding:14px 20px;display:flex;gap:12px;align-items:center;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"";width:7px;height:7px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}details[open]>summary::before{transform:rotate(45deg)}summary:hover{background:#f8fafb}
+summary .hint{margin-left:auto;color:var(--soft);font-size:13px;text-align:right}.body{padding:4px 20px 20px 39px}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 24px;margin:0}dt{color:var(--soft);font-size:13px}dd{margin:0;font-weight:600;overflow-wrap:anywhere}.group{margin-bottom:20px}.group h3{margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{color:var(--soft);font-size:13px;font-weight:600}
+.hist{list-style:none;padding:0;margin:0}.hist li{padding:0 0 18px 18px;border-left:2px solid var(--line);position:relative}.hist li::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--c,#9fb0ba)}.hist li:last-child{padding-bottom:0}
+.form{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:24px;max-width:760px}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.form .f{margin-bottom:18px}
+.real{background:var(--rejected);color:#fff;text-align:center;padding:6px;font-weight:650}
+.toast{position:fixed;right:20px;bottom:20px;display:grid;gap:8px;z-index:20;max-width:min(420px,90vw)}.toast div{background:#15232d;color:#fff;border-radius:6px;padding:12px 16px;border-left:5px solid #58b581}.toast .e{border-left-color:#ef8478}
+footer{max-width:1120px;margin:auto;padding:0 24px 32px;color:var(--soft);font-size:13px}
+@media(max-width:760px){.sum{grid-template-columns:1fr 1fr}.sum button{border-bottom:1px solid var(--line)}.tools,.two{grid-template-columns:1fr}dl{grid-template-columns:1fr 1fr}main{padding:20px 16px 40px}.bar{padding:10px 16px}.steps li{font-size:12px}.body{padding:4px 16px 16px}nav{order:3;flex-basis:100%}summary .hint{display:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <div class="logo">🛡️</div>
-  <div><h1>Drift Guardian</h1><div class="sub">SP-06 · AI-powered provisioning &amp; drift management · lab only · <b>version 1.3</b></div></div>
-  <div class="sp"></div>
-  <span class="pill"><span class="dot"></span><b id="bk">sim</b> backend</span>
-  <span class="pill">AI <b id="aion">off</b></span>
-  <span class="pill">account <b id="acct">–</b></span>
-  <span class="pill">run <b id="runlbl">none</b></span>
-  <span class="pill"><b id="who">not signed in</b></span>
-  <button class="ghost hide" id="bOut" onclick="signOut()">Sign out</button>
-</header>
-
-<form class="card" id="login" style="max-width:360px;margin:40px auto" onsubmit="signIn(event)"><h2>Sign in</h2>
-  <label for="ln">User name</label><input id="ln" autocomplete="username" required>
-  <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required>
-  <div class="btns"><button>Sign in</button></div>
-  <div class="sub" style="margin-top:10px">Create users with <span class="mono">python -m sp06 adduser</span></div></form>
-<div id="app" class="hide">
-<div class="steps" id="steps"></div>
-
-<div class="grid">
-<div class="col">
-  <div class="card"><h2>① Request</h2>
-    <label for="say">Describe it in plain English (optional)</label><input id="say" maxlength="300" placeholder="A sandbox in us-east-1 for siri, 20 dollars a month">
-    <div class="btns" style="margin-bottom:6px"><button class="ghost" data-role="requester" onclick="draft()">Fill the form with AI</button></div>
-    <label>Owner</label><input id="owner">
-    <div class="row"><div><label>Region</label><select id="region"><option>us-east-1</option><option>eu-west-1</option><option>ap-south-1</option></select></div>
-    <div><label>Environment</label><select id="env"><option>sandbox</option><option>dev</option><option value="prod">prod (blocked in this lab)</option></select></div></div>
-    <div class="row"><div><label>Budget $/mo</label><input id="budget" type="number" value="20" min="0.1" step="0.5"></div>
-    <div><label>VPC CIDR</label><input id="cidr" value="10.20.0.0/24"></div></div>
-    <label for="gb">Expected S3 storage (GB)</label><input id="gb" type="number" value="20" min="1" max="5000" step="1">
-    <div class="sub" id="live" style="margin-top:6px"></div><div class="viol" id="blocked"></div>
-    <div class="btns"><button data-role="requester" id="bSubmit" onclick="submitReq()">Generate &amp; plan</button><button class="ghost" data-role="admin" onclick="resetRun()">Reset run</button></div>
-  </div>
-
-  <div class="card"><h2>② Operator console <span class="pill" style="margin-left:auto">drift lab</span></h2>
-    <div class="sub" style="margin-bottom:6px">Change things by hand, outside Terraform.</div>
-    <label>Resource</label><select id="addr"></select>
-    <div class="row"><div><label>Tag key</label><input id="tk" value="CostCenter"></div><div><label>Tag value</label><input id="tv" value="cc-1234"></div></div>
-    <div class="btns">
-      <button class="warn" data-role="requester admin" onclick="tagIt()">Set tag</button>
-      <button class="ghost" onclick="preset('CostCenter','cc-1234')">+CostCenter</button>
-      <button class="ghost" onclick="preset('Owner','someone-else')">Owner→other</button>
-    </div>
-    <div class="btns">
-      <button class="ghost" data-role="requester admin" onclick="openPublic()">Open S3 public access</button>
-      <button class="ghost" data-role="requester admin" onclick="delRes()">Delete resource</button>
-    </div>
-  </div>
-
-  <div class="card"><h2>Estimated cost</h2><div class="cost" id="cost">$0.00</div><div class="sub" id="costnote">per month · list-price assumptions</div><div id="costlines" style="margin-top:8px"></div></div>
-  <div class="card"><h2>Independent validation</h2><div id="valid" class="empty">Run a request first</div></div>
-</div>
-
-<div class="col">
-  <div class="tabs" id="tabs">
-    <div class="tab on" data-t="main">Resources &amp; plans</div><div class="tab" data-t="drift">Drift</div>
-    <div class="tab" data-t="audit">Audit trail</div><div class="tab" data-t="hist">Drift history</div><div class="tab" data-t="cat">Module catalog</div>
-  </div>
-
-  <div id="p-main" class="col">
-    <div class="card"><h2>Live resources <span class="pill" style="margin-left:auto">serial <b id="serial">0</b></span></h2><div class="res" id="res"><div class="empty" style="grid-column:1/-1">Nothing provisioned yet</div></div></div>
-    <div class="card hide" id="sentback"></div>
-    <div class="card"><h2>Explanation <span class="pill" style="margin-left:auto" id="aisrc"></span></h2><div id="ai" class="empty">No plan to explain yet</div></div>
-    <div class="card"><h2>Plans</h2><div id="plans"><div class="empty">No plans yet</div></div>
-      <div class="btns" id="planbtns">
-        <button class="ok" id="bApprove" onclick="approve()">Approve latest</button>
-        <button class="bad" id="bReject" onclick="askReject()">Reject latest</button>
-        <button id="bApply" onclick="applyIt()">Apply approved plan</button>
-        <button class="ghost" data-role="requester admin" onclick="tamper()">Tamper with plan file</button>
-        <button class="ghost" data-role="requester" onclick="delReq()">Request storage removal</button>
-        <button class="bad" data-role="admin" onclick="cleanup()">Cleanup (needs token)</button>
-      </div>
-      <div id="rejbox" class="hide" style="margin-top:12px"><label for="why">What must the requester change?</label>
-        <input id="why" maxlength="300" placeholder="For example: use eu-west-1 and lower the budget to 10">
-        <div class="btns"><button class="bad" onclick="sendBack()">Send back</button><button class="ghost" onclick="$('rejbox').classList.add('hide')">Cancel</button></div></div>
-    </div>
-  </div>
-
-  <div id="p-drift" class="col hide">
-    <div class="card"><h2>Drift agent</h2>
-      <div class="row"><div><label>Declared intent of the change</label>
-        <select id="intent"><option value="unknown">unknown</option><option value="intentional">intentional (operator confirms)</option><option value="unauthorized">unauthorized</option></select></div>
-      <div style="flex:0 0 auto;align-self:end"><button data-role="requester" onclick="detect()">Detect drift (refresh-only)</button></div></div>
-      <div id="driftout" class="empty">No drift report yet</div>
-    </div>
-  </div>
-
-  <div id="p-audit" class="col hide"><div class="card"><h2>Approval &amp; execution audit <span class="pill" style="margin-left:auto" id="chain"></span></h2><div class="tl" id="tl"></div></div></div>
-  <div id="p-hist" class="col hide"><div class="card"><h2>Drift history</h2><div id="hist" class="empty">No drift detected yet</div></div></div>
-  <div id="p-cat" class="col hide"><div class="card"><h2>Approved-module catalog &amp; runbooks (RAG corpus)</h2>
-    <input id="q" placeholder="Search: encrypted bucket, nat gateway, restore drift…" oninput="search()"><div class="cat" id="cat" style="margin-top:12px"></div></div></div>
-</div>
-</div>
-</div>
-</div>
-<div class="toast" id="toast"></div>
-
+<div id="realbar" class="real hide">Real AWS account. Applied plans create real resources.</div>
+<header class="top hide" id="top"><div class="bar">
+  <a class="brand" href="#/">Drift Guardian</a>
+  <nav id="nav"></nav>
+  <div class="bell"><button id="bell" aria-expanded="false" onclick="toggleBell()">Notifications</button><div class="pop hide" id="pop"></div></div>
+  <span class="small" id="who"></span><button onclick="signOut()">Sign out</button>
+</div></header>
+<main id="view"></main>
+<footer id="foot"></footer>
+<div class="toast" id="toast" role="status"></div>
 <script>
-let RUN=null,OV=null,RES=null,ME=null;
-const can=(...r)=>ME&&r.includes(ME.role);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function toast(msg,kind="s"){const d=document.createElement("div");d.className=kind;d.textContent=msg;$("toast").appendChild(d);setTimeout(()=>d.remove(),4800)}
-async function api(m,p,b){
-  const r=await fetch(p,{method:m,headers:{"content-type":"application/json"},body:b===undefined?undefined:JSON.stringify(b)});
+let ME=null,LIST=[],NOTES=[],OV=null,RES=null,AUD=[],VAL=[],DOCS=null,busy=false,DRAFT="",ACTERR="",COPY=null;
+const F={q:"",status:"all",sort:"updated"},OPEN=new Set(["info"]);
+const NAMES={pending:"Pending",approved:"Approved",rejected:"Rejected",on_hold:"On hold"};
+const can=(...r)=>ME&&r.includes(ME.role);
+const when=t=>new Date(t*1000).toLocaleString(undefined,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const usd=n=>"$"+Number(n||0).toFixed(2);
+const badge=s=>`<span class="st ${s}">${NAMES[s]}</span>`;
+const colours=s=>`--c:var(--${s});--b:var(--${s}-bg)`;
+function toast(m,k){const d=document.createElement("div");if(k==="e")d.className="e";d.textContent=m;$("toast").appendChild(d);setTimeout(()=>d.remove(),6000)}
+function problem(d){return typeof d==="string"?d:Array.isArray(d)?d.map(x=>`${LABELS[x.field]||x.field}: ${x.msg}`).join(". "):"The request failed. Try again."}
+async function api(m,p,b){const r=await fetch(p,{method:m,headers:{"content-type":"application/json"},body:b===undefined?undefined:JSON.stringify(b)});
   let j=null;try{j=await r.json()}catch(e){}
-  if(!r.ok){const d=j&&j.detail;toast(typeof d==="string"?d:JSON.stringify(d||"request failed"),"e");throw new Error("http "+r.status)}
-  return j;
-}
-const act=a=>(a||[]).join("+");
-const bcls=a=>"badge b-"+act(a);
+  if(r.status===401&&ME){location.reload();throw new Error("signed out")}
+  if(!r.ok)throw new Error(problem(j&&j.detail));return j}
+async function run(btn,fn){if(busy)return;busy=true;const t=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent="Working…"}
+  try{await fn()}catch(e){toast(e.message,"e")}finally{busy=false;if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=t}}}
 
-document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
-  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===t));
-  ["main","drift","audit","hist","cat"].forEach(k=>$("p-"+k).classList.toggle("hide",k!==t.dataset.t));
-  if(t.dataset.t==="cat")search();
-});
+/* ---------- routes ---------- */
+const route=()=>{const p=location.hash.replace(/^#\/?/,"").split("/");return{page:p[0]||"home",id:p[1],sub:p[2]}};
+const rid=()=>route().page==="request"?route().id:null;
+addEventListener("hashchange",()=>{DRAFT="";ACTERR="";closeBell();OV=null;OPEN.clear();OPEN.add("info");load(true)});
+async function load(top){
+  const r=route();
+  try{const l=await api("GET","/requests");LIST=l.requests;NOTES=l.notifications;if(r.id)await loadOne(r.id);if(r.page==="modules"&&!DOCS)DOCS=await api("GET","/catalog")}
+  catch(e){toast(e.message,"e");if(r.id){location.hash="#/";return}}
+  render();if(top)scrollTo(0,0)}
+async function loadOne(id){[OV,RES,AUD,VAL]=await Promise.all(["","/resources","/audit","/validate"].map(x=>api("GET","/runs/"+encodeURIComponent(id)+x)));
+  if(can("approver")&&OV.review.status==="pending")OPEN.add("plan")}
+function render(){
+  const r=route();
+  $("nav").innerHTML=[["#/","Dashboard","home"],...(can("requester")?[["#/new","New request","new"]]:[]),["#/modules","Approved modules","modules"]].map(([h,t,p])=>`<a href="${h}" class="${r.page===p||p==="home"&&r.page==="request"?"on":""}">${t}</a>`).join("");
+  const n=NOTES.filter(x=>x.unread).length;$("bell").innerHTML="Notifications"+(n?`<span class="count">${n}</span>`:"");
+  $("view").innerHTML=r.page==="new"?formPage():r.page==="modules"?modulesPage():r.id&&OV?(r.sub==="edit"?formPage(OV):detailPage()):homePage();
+  if(r.page==="home"&&!r.id)drawRows();if($("f"))liveCost();
+  document.querySelectorAll("details[data-k]").forEach(d=>d.addEventListener("toggle",()=>d.open?OPEN.add(d.dataset.k):OPEN.delete(d.dataset.k)))}
 
-async function init(){
-  const r=await fetch("/me");
-  if(!r.ok)return;
-  ME=await r.json();$("bk").textContent=ME.backend;$("acct").textContent=ME.account;$("aion").textContent=ME.ai;$("aion").title="Workflow: "+ME.engine;
-  $("who").textContent=ME.name+" · "+ME.role;$("bOut").classList.remove("hide");
-  if(ME.backend!=="sim"){$("region").innerHTML=ME.regions.map(r=>`<option>${esc(r)}</option>`).join("");$("bk").textContent="REAL AWS"}
-  $("login").classList.add("hide");$("app").classList.remove("hide");
-  if(!$("owner").value)$("owner").value=ME.name;
-  document.querySelectorAll("[data-role]").forEach(b=>{b.disabled=!can(...b.dataset.role.split(" "));if(b.disabled)b.title="Needs role: "+b.dataset.role.replace(" "," or ")});
-  liveCost();
-  const runs=(await api("GET","/runs")).filter(r=>r.plans);  // a refused request has no plan to show
-  if(runs.length){RUN=runs[runs.length-1].run_id;await refresh()}else render();
-}
-async function signIn(e){e.preventDefault();
-  try{await api("POST","/login",{name:$("ln").value.trim(),password:$("lp").value});$("lp").value="";await init()}catch(x){$("lp").value=""}}
-async function signOut(){try{await api("POST","/logout")}finally{location.reload()}}
-function formReq(){return{owner:$("owner").value.trim(),region:$("region").value,environment:$("env").value,
-  budget_usd_month:parseFloat($("budget").value),vpc_cidr:$("cidr").value.trim(),storage_gb:parseInt($("gb").value,10)}}
-function liveCost(){if(!ME)return;const p=ME.s3_usd_per_gb[$("region").value]??ME.s3_usd_per_gb_other,c=(parseInt($("gb").value,10)||0)*p,b=parseFloat($("budget").value)||0;
-  $("live").textContent=`About $${c.toFixed(2)} a month for this form`+(c>b?" · over the budget":"");$("live").style.color=c>b?"var(--bad)":"";
-  const no=[];if($("env").value==="prod")no.push("prod is blocked: choose sandbox or dev");
-  if(!ME.regions.includes($("region").value))no.push($("region").value+" is not allowed: choose "+ME.regions.join(" or "));
-  $("blocked").textContent=no.join(". ")}
-["region","env","gb","budget"].forEach(i=>$(i).addEventListener("input",liveCost));
+/* ---------- dashboard ---------- */
+function homePage(){
+  const c=s=>LIST.filter(r=>r.status===s).length,cards=[["all","Total requests",LIST.length],["pending","Pending",c("pending")],["approved","Approved",c("approved")],["rejected","Rejected",c("rejected")],["on_hold","On hold",c("on_hold")]];
+  return `<div class="head"><div><h1>Requests</h1><p class="soft">${can("approver")?"Open a request to review it.":"Open a request to see its details and history."}</p></div>${can("requester")?'<a class="btn primary" href="#/new">New request</a>':""}</div>
+  <div class="sum">${cards.map(([k,t,n])=>`<button class="${F.status===k?"on":""}" style="${k==="all"?"":colours(k)}" onclick="F.status='${k}';render()" aria-pressed="${F.status===k}"><b>${n}</b>${t}</button>`).join("")}</div>
+  <div class="tools"><div><label for="q">Search</label><input id="q" type="search" placeholder="Title, requester, region or ID" value="${esc(F.q)}" oninput="F.q=this.value;drawRows()"></div>
+  <div><label for="fs">Status</label><select id="fs" onchange="F.status=this.value;render()">${[["all","All statuses"],...Object.entries(NAMES)].map(([k,t])=>`<option value="${k}" ${F.status===k?"selected":""}>${t}</option>`).join("")}</select></div>
+  <div><label for="so">Sort by</label><select id="so" onchange="F.sort=this.value;drawRows()">${[["updated","Recently updated"],["newest","Newest first"],["oldest","Oldest first"],["title","Title A to Z"],["cost","Highest cost"]].map(([k,t])=>`<option value="${k}" ${F.sort===k?"selected":""}>${t}</option>`).join("")}</select></div></div>
+  <div id="rows"></div>`}
+function flag(r){return r.waiting_fix?"Drift fix needs a decision":r.ready_to_apply?"Ready to apply":r.blocked_by_rules?"Blocked by a rule":""}
+function drawRows(){
+  const q=F.q.trim().toLowerCase(),by={updated:(a,b)=>b.updated_at-a.updated_at,newest:(a,b)=>b.created_at-a.created_at,oldest:(a,b)=>a.created_at-b.created_at,title:(a,b)=>a.title.localeCompare(b.title),cost:(a,b)=>b.cost_usd-a.cost_usd}[F.sort];
+  const hit=LIST.filter(r=>(F.status==="all"||r.status===F.status)&&(!q||[r.title,r.requester,r.region,r.environment,r.run_id].join(" ").toLowerCase().includes(q))).sort(by);
+  const list=(rs,none)=>`<div class="list">${rs.map(r=>`<a class="row" href="#/request/${esc(r.run_id)}"><strong>${esc(r.title)}</strong>${badge(r.status)}<span class="small soft">${esc(r.requester)}, updated ${when(r.updated_at)}${flag(r)?`. <b>${flag(r)}</b>`:""}</span></a>`).join("")||`<div class="empty">${none}</div>`}</div>`;
+  const open=hit.filter(r=>r.status!=="approved"),done=hit.filter(r=>r.status==="approved"),f=F.status,filtered=q||f!=="all";
+  $("rows").innerHTML=!LIST.length?`<div class="list"><div class="empty">No requests yet. ${can("requester")?'<a href="#/new">Create the first one</a>.':"They will appear here when a requester submits one."}</div></div>`:
+   (f==="approved"?"":`<h2>${f==="all"?"Not approved yet":NAMES[f]+" requests"}</h2>`+list(open,filtered?"No request matches.":"Nothing is waiting."))+
+   (f==="all"||f==="approved"?`<h2>Approved requests</h2>`+list(done,filtered?"No approved request matches.":"No approved requests yet."):"")}
 
-async function submitReq(){
-  try{const fix=correcting();
-    const r=fix?{run_id:RUN,plan:await api("POST",`/runs/${RUN}/change`,formReq())}:await api("POST","/requests",formReq());RUN=r.run_id;await refresh();
-    const d=r.plan.policy.decision;toast(d==="allow"?"Plan ready · policy allowed":"Plan denied by policy",d==="allow"?"s":"e")}catch(e){}
-}
-async function refresh(){
-  if(!RUN)return render();
-  try{
-    [OV,RES]=await Promise.all([api("GET","/runs/"+RUN),api("GET","/runs/"+RUN+"/resources")]);
-    const [aud,val]=await Promise.all([api("GET","/runs/"+RUN+"/audit"),api("GET","/runs/"+RUN+"/validate")]);
-    render(aud,val);
-  }catch(e){RUN=null;OV=RES=null;render()}
-}
-function latest(){return OV&&OV.plans.find(p=>p.plan_id===OV.latest_plan_id)}
+/* ---------- request details ---------- */
+const plan=()=>OV.plans.find(p=>p.plan_id===OV.latest_plan_id);
+const isFix=p=>["drift-restore","accept-sync"].includes(p.origin);
+const plain=m=>String(m||"").replace(/^[a-z_]+: /,"");
+const LABELS={title:"Title",owner:"Owner",region:"Region",environment:"Environment",budget_usd_month:"Budget per month",project:"Project",storage_gb:"Expected storage",want_network:"Network",want_storage:"Storage",vpc_cidr:"Network range"};
+const show=(k,v)=>k==="budget_usd_month"?usd(v):k==="storage_gb"?v+" GB":typeof v==="boolean"?(v?"Yes":"No"):v||"Not given";
+const EV={submitted:["Submitted","pending"],resubmitted:["Resubmitted with changes","pending"],revised:["New revision submitted","pending"],blocked_by_rules:["Blocked by a rule","rejected"],held:["Put on hold","on_hold"],hold_removed:["Hold removed","pending"],approved:["Approved","approved"],rejected:["Rejected","rejected"],applied:["Plan applied","approved"],new_review:["Needs a new review","pending"],fix_requested:["Drift fix waiting for approval","pending"],fix_approved:["Drift fix approved","approved"],fix_rejected:["Drift fix rejected","rejected"]};
+const last=(...a)=>[...OV.review.history].reverse().find(h=>a.includes(h.action));
+function sec(k,t,hint,body){return `<details class="sec" data-k="${k}" ${OPEN.has(k)?"open":""}><summary><h2>${t}</h2><span class="hint">${esc(hint)}</span></summary><div class="body">${body}</div></details>`}
+function detailPage(){
+  const v=OV.review,s=v.status,rq=v.request,p=plan(),drifted=RES.resources.some(r=>r.drifted),live=v.running;
+  const nope=s==="approved"&&p.decision==="deny",cp=nope?[...OV.plans].reverse().find(x=>x.decision==="allow")||p:p,num=(n,w)=>n+" "+w+(n===1?"":"s");
+  const step=(t,done,now)=>`<li class="${done?"done":now?"now":""}" style="${colours(s)}">${t}</li>`;
+  return `<a class="back" href="#/">Back to dashboard</a>
+  <div class="head"><div><h1>${esc(v.title)}</h1><p class="soft">${esc(v.run_id)}, submitted by ${esc(v.requester)} on ${when(v.created_at)}. Version ${v.revision}.</p></div>${badge(s)}</div>
+  <ol class="steps">${step("Submitted",1)}${step(s==="on_hold"?"On hold":s==="rejected"?"Rejected":"Review",s==="approved",1)}${step("Approved",s==="approved")}${step("Applied",live,v.ready_to_apply)}</ol>
+  ${panel(v,s,p)}
+  ${sec("info","Submitted information",v.revision>1?"Version "+v.revision:"",infoSec(rq,v))}
+  ${sec("plan",nope?"Blocked revision":"What will change",nope?"Nothing was changed":summaryText(p),planSec(p))}
+  ${sec("ai","Explanation",aiHint(p),aiSec(p))}
+  ${sec("cost","Estimated cost",usd(cp.cost.monthly_usd)+" a month",cp.cost.lines.map(l=>`<p><b>${esc(l.module)}: ${usd(l.usd)}</b><br><span class="soft">${esc(l.assumption)}</span></p>`).join("")+'<p class="soft small">Based on assumed list prices.</p>')}
+  ${sec("res","Live resources",RES.resources.length?RES.resources.length+(drifted?", changed by hand":" running"):"None yet",resSec())}
+  ${live?sec("drift","Drift check",drifted?"Changes found":OV.drift?"Checked":"Not checked yet",driftSec()):""}
+  ${sec("hist","History and comments",v.history.length===1?"1 entry":v.history.length+" entries",histSec(v))}
+  ${sec("plans","All plans",num(OV.plans.length,"plan"),plansSec())}
+  ${!live?"":sec("val","Safety checks",VAL.every(x=>x.passed)?"All passed":VAL.filter(x=>!x.passed).length+" need attention",`<table>${VAL.map(x=>`<tr><td><b class="${x.passed?"":"err"}">${x.passed?"Passed":"Failed"}</b></td><td>${esc(x.check)}</td></tr>`).join("")}</table>`)}
+  ${sec("audit","Audit trail",num(AUD.length,"event"),`<table>${[...AUD].reverse().map(e=>{const d=e.data||{};return `<tr><td class="small soft">${when(Date.parse(e.ts)/1000)}</td><td><b>${esc(e.event.replace(/_/g," "))}</b> ${esc(d.reason||d.code||d.decision||d.kind||"")}</td><td><code>${esc(e.hash.slice(0,12))}</code></td></tr>`}).join("")}</table>`)}
+  ${can("requester","admin")?sec("lab","Lab tools","For the demo",labSec()):""}`}
+function box(s,t,body){return `<section class="act" style="${colours(s)}"><h2>${t}</h2>${body}</section>`}
+const quote=(who,t)=>t?`<blockquote><b>${esc(who)}:</b> ${esc(t)}</blockquote>`:"";
+function panel(v,s,p){
+  const me=can("requester"),ap=can("approver"),fix=isFix(p)&&v.waiting_fix,h=last("held"),d=last(isFix(p)?"fix_approved":"approved"),undo=p.kind==="replan"?last("new_review"):null;
+  if(fix||s==="pending"){
+    const denied=p.decision==="deny",rules=denied?`<p class="err">${p.violations.map(x=>esc(x.message)).join(". ")}</p>`:"",ch=diffs();
+    const about=(undo?`<p><b>New review needed.</b> ${esc(undo.note)}</p>`:"")+(fix?`<p>${esc((last("fix_requested")||{}).note)}</p>`:"")+(!fix&&h&&v.revision>1?quote("You asked for".replace("You",ap&&h.by===ME.name?"You":h.by),h.note):"")+(!fix&&ch.length&&v.revision>1?`<p><b>Changed:</b> ${ch.join(", ")}</p>`:"")+rules;
+    if(!ap)return box("pending",fix?"A drift fix is waiting for approval":denied?"A rule blocks this request":"Waiting for review",about+(denied&&me?'<p>Correct it and submit again.</p><div class="btns"><a class="btn primary" href="#/request/'+v.run_id+'/edit">Edit and resubmit</a></div>':"<p>The approver will accept it, put it on hold or reject it.</p>"));
+    return box("pending",fix?"Review this drift fix":"Your decision",about+`<div style="margin-top:12px"><label for="cm">Comment</label><textarea id="cm" maxlength="300" oninput="DRAFT=this.value" placeholder="${fix?"Needed to reject":"Needed for Hold and Reject. Say what must change or why."}">${esc(DRAFT)}</textarea><p class="err small" id="cmerr">${esc(ACTERR)}</p></div>
+      <div class="btns"><button class="yes" ${denied?"disabled":""} onclick="decide(this,'approve')">Accept</button>${fix?"":`<button class="wait" onclick="decide(this,'hold')">Hold</button>`}<button class="no" onclick="decide(this,'reject')">Reject</button></div>`)}
+  if(s==="on_hold"){const w=p.decision==="deny"&&p.answers_hold?`<p class="err"><b>The last correction broke a rule:</b> ${p.violations.map(x=>esc(x.message)).join(". ")}</p>`:"",hh=p.hold||p.answers_hold||h||{};
+    const q=quote(hh.by,hh.reason||hh.note)+w;
+    return box("on_hold","On hold",q+(me?`<p>Change what the approver asked for, then resubmit it for review.</p><div class="btns"><a class="btn primary" href="#/request/${v.run_id}/edit">Edit and resubmit</a></div>`:ap?`<p>Waiting for ${esc(v.requester)} to make the change. You will get a notification.</p>${p.hold?`<div class="btns"><button onclick="removeHold(this)">Remove hold</button></div>`:""}`:""))}
+  if(s==="rejected"){const r=last("rejected")||{by:(p.rejected||{}).by,note:(p.rejected||{}).reason,at:(p.rejected||{}).at};return box("rejected","Rejected",quote(r.by,r.note)+`<p class="soft">${r.at?"Rejected on "+when(r.at)+". ":""}This request is closed.</p>${me?'<div class="btns"><button onclick="copyRequest()">Start a new request from this one</button></div>':""}`)}
+  const no=OV.plans.find(x=>x.rejected&&x.plan_id===v.request_plan_id),dn=last("approved")||d;
+  return box("approved",v.ready_to_apply?(isFix(p)?"Drift fix approved, ready to apply":"Approved, ready to apply"):"Approved",
+   (dn?`<p>Approved by <b>${esc(dn.by)}</b> on ${when(dn.at)}.</p>${quote("Remarks",dn.note)}`:"")+(no?`<p class="err">The last revision was rejected: ${esc(no.rejected.reason)} The earlier version stays in use.</p>`:"")+(p.decision==="deny"?`<p class="err">The last revision was blocked by a rule. Nothing was changed.</p>`:"")+
+   (v.ready_to_apply?`<p>${p.expires_at*1000<Date.now()?"This approval has expired. Applying it will ask for a new review.":"Apply it before "+when(p.expires_at)+"."}</p>`:"")+
+   `<div class="btns">${v.ready_to_apply&&can("requester","admin")?`<button class="primary" onclick="applyPlan(this)">Apply approved plan</button>`:""}${me?`<a class="btn" href="#/request/${v.run_id}/edit">Request a revision</a>`:""}</div>`)}
+function diffs(n){const all=OV.review.history.filter(h=>h.request&&(n!==undefined||h.action!=="blocked_by_rules")),i=n===undefined?all.length-1:n;if(i<1)return[];
+  const a=all[i-1].request,b=all[i].request;return Object.keys(b).filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k])).map(k=>`${LABELS[k]||esc(k)} from ${esc(show(k,a[k]))} to ${esc(show(k,b[k]))}`)}
+function infoSec(q,v){const g=(t,ks)=>`<div class="group"><h3>${t}</h3><dl>${ks.map(k=>`<div><dt>${LABELS[k]}</dt><dd>${esc(show(k,q[k]))}</dd></div>`).join("")}</dl></div>`;
+  return g("Request",["title","owner","project"])+g("Where and how much",["environment","region","budget_usd_month"])+g("Resources",["want_network","vpc_cidr","want_storage","storage_gb"].filter(k=>q[k]!==undefined))}
+const VERB={create:"Create",update:"Update",delete:"Delete"},verb=a=>a.map(x=>VERB[x]||x).join(" and ");
+const nice=a=>({aws_vpc:"Network (VPC)",aws_subnet:"Private subnet",aws_s3_bucket:"Storage bucket",aws_s3_bucket_public_access_block:"Public access block",aws_s3_bucket_server_side_encryption_configuration:"Bucket encryption",aws_s3_bucket_versioning:"Bucket versioning"}[a.split(".").slice(-2)[0]]||a);
+function summaryText(p){const e=Object.entries(p.summary);return e.length?e.map(([a,n])=>`${n} to ${a.replace("+"," and ")}`).join(", "):p.drift.length?"Records a manual change":"No changes"}
+function planSec(p){return `<p>${p.decision==="allow"?"The policy rules allow this plan.":'<b class="err">The policy rules block this plan.</b>'}</p>${p.violations.map(x=>`<p class="err">${esc(x.rule)}: ${esc(x.message)}</p>`).join("")}
+  ${p.changes.length?`<table><tr><th>Action</th><th>Resource</th><th>Terraform name</th></tr>${p.changes.map(c=>`<tr><td><b class="${c.actions.includes("delete")?"err":""}">${esc(verb(c.actions))}</b></td><td>${esc(nice(c.address))}</td><td><code>${esc(c.address)}</code></td></tr>`).join("")}</table>`:""}
+  ${p.drift.map(a=>`<p>Keeps the manual change on ${esc(nice(a))}.</p>`).join("")}<p class="small soft" style="margin-top:12px">Plan fingerprint (SHA-256): <code>${esc(p.digest)}</code></p>`}
+const aiOf=p=>(OV.ai||{})[p.plan_id];
+function aiHint(p){const a=aiOf(p);return !a?"Not written yet":a.source==="ai"?"Written by "+a.model:"Written by fixed rules"}
+function aiSec(p){const a=aiOf(p),again=can("requester","approver")&&ME.ai!=="off"&&(!a||a.source!=="ai")?'<div class="btns"><button onclick="askAI(this)">Ask the AI again</button></div>':"";
+  if(!a)return `<p class="soft">There is no explanation for this plan.</p>${again}`;
+  const l={looks_routine:"Looks routine",needs_care:"Needs care",ask_a_person:"Ask a person"}[a.attention],g=OV.graph;
+  return `<h3>${l}</h3><p>${esc(a.summary)}</p><ul>${a.points.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${a.ignored_instructions?'<p class="err"><b>A hidden instruction was found in the data. It was ignored and recorded.</b></p>':""}
+  ${a.why_no_ai?`<p class="soft">The AI did not answer, so fixed rules wrote this. Reason: ${esc(a.why_no_ai)}</p>`:""}${again}
+  <p class="small soft" style="margin-top:12px">This is advice only. Sources: ${esc(a.citations.join(", "))}.${g?` Workflow: ${esc(g.engine)}, steps ${esc(g.path.join(", "))}.`:""}</p>`}
+function resSec(){return RES.resources.length?`<table><tr><th>Resource</th><th>State</th><th>Settings</th></tr>${RES.resources.map(r=>`<tr><td><b>${esc(nice(r.address))}</b><br><code>${esc(r.id)}</code></td><td>${r.missing?'<b class="err">Missing</b>':r.drifted?'<span class="st pending">Changed by hand</span>':"As approved"}</td><td class="small">${[...Object.entries(r.attrs.tags||{}).map(([k,v])=>`${esc(k)}: ${esc(v)}`),...Object.entries(r.attrs).filter(([k])=>k!=="tags").map(([k,v])=>`${esc(k.replace(/_/g," "))}: ${esc(v)}`)].join("<br>")}</td></tr>`).join("")}</table>`:'<p class="soft">Nothing exists yet. Resources appear after an approved plan is applied.</p>'}
+function driftSec(){const d=OV.drift,p=plan(),me=can("requester");
+  const items=d&&d.drift_detected?d.items.map(i=>`<tr><td><b>${esc(nice(i.address))}</b>${i.security_relevant?'<br><span class="err small">Affects security</span>':""}</td><td class="small">${changeText(i)}</td><td class="small">${esc(i.reason)}</td></tr>`).join(""):"";
+  const rec=d&&d.recommendation,open=p.kind==="drift-restore"&&!p.applied&&!p.rejected;
+  return `<p class="soft">Compares the approved setup with what exists now.</p>
+  ${me?`<div class="two" style="align-items:end;margin:12px 0"><div><label for="intent">Was the change planned?</label><select id="intent"><option value="unknown">Not sure</option><option value="intentional">Yes, it was intentional</option><option value="unauthorized">No, it was not authorised</option></select></div><div><button class="primary" onclick="detect(this)">Check for drift</button></div></div>`:""}
+  ${!d?"":!d.drift_detected?"<p><b>No drift was found.</b></p>":`<table><tr><th>Resource</th><th>What changed</th><th>Why it matters</th></tr>${items}</table>
+  <p style="margin-top:12px"><b>${{accept_update_code:"You can keep this change.",restore_apply_plan:"Restore the approved setup.",manual_review:"A person must look at this."}[rec]||""}</b> ${esc(d.rationale)}</p><p class="small soft">Changed by: unknown, because no cloud audit log is connected.</p>
+  ${rec==="accept_update_code"&&open&&me?'<div class="btns"><button class="primary" onclick="keepChange(this)">Keep the change</button></div>':""}`}
+  ${OV.drift_history.length?`<h3 style="margin-top:20px">Earlier drift</h3><table>${[...OV.drift_history].reverse().map(h=>`<tr><td>${when(h.ts)}</td><td>${esc(nice(h.address))}</td><td>${esc(h.classification)}</td><td>${esc(h.resolution)}</td></tr>`).join("")}</table>`:""}`}
+function changeText(i){const o=[];if(i.deleted)o.push("Deleted");for(const [k,v] of Object.entries(i.tag_added||{}))o.push(`Tag ${k} added: ${v}`);
+  for(const [w,x] of [["Tag",i.tag_changed],["Setting",i.attr_changed]])for(const [k,v] of Object.entries(x||{}))o.push(`${w} ${k}: ${Array.isArray(v)?v.map(y=>JSON.stringify(y)).join(" to "):v&&typeof v==="object"?Object.values(v).map(y=>JSON.stringify(y)).join(" to "):v}`);
+  const r=i.tag_removed||{};for(const k of Array.isArray(r)?r:Object.keys(r))o.push(`Tag ${k} removed`);return o.map(esc).join("<br>")}
+function histSec(v){let n=-1;const rows=v.history.map(h=>{if(h.request)n++;const d=h.request?diffs(n):[],e=EV[h.action]||[h.action,"pending"];
+  return `<li style="--c:var(--${e[1]})"><b>${e[0]}</b> by ${esc(h.by)}<br><span class="small soft">${when(h.at)}</span>${h.note?`<p>${esc(h.note)}</p>`:""}${d.length?`<p class="small">Changed ${d.join(", ")}.</p>`:""}${h.request?`<details><summary style="padding:6px 0" class="small">See what was submitted</summary><p class="small">${Object.entries(h.request).filter(([k])=>LABELS[k]).map(([k,x])=>`${LABELS[k]}: ${esc(show(k,x))}`).join("<br>")}</p></details>`:""}</li>`});
+  return rows.length?`<ol class="hist">${rows.reverse().join("")}</ol>`:'<p class="soft">This request was made before history was added. See the audit trail.</p>'}
+function plansSec(){const st=p=>p.rejected?"Rejected":p.hold?"On hold":p.applied?"Applied":p.approved?"Approved":p.decision==="deny"?"Blocked by a rule":p.plan_id===OV.latest_plan_id?"Newest":"Replaced";
+  const k={initial:"First plan",change:"Changed request","drift-refresh":"Drift check","drift-restore":"Drift fix","accept-sync":"Keep a manual change",replan:"New plan for review"};
+  return `<table><tr><th>Plan</th><th>State</th><th>Changes</th><th>Fingerprint</th></tr>${[...OV.plans].reverse().map(p=>`<tr><td><b>${k[p.kind]||esc(p.kind)}</b><br><code>${esc(p.plan_id)}</code></td><td>${st(p)}</td><td>${esc(summaryText(p))}</td><td><code>${esc(p.digest.slice(0,16))}</code></td></tr>`).join("")}</table>`}
+function labSec(){const has=RES.resources.filter(r=>!r.missing),sim=ME.backend==="sim",adm=can("admin");
+  return `${sim&&has.length?`<h3>Change something by hand</h3><p class="soft">This acts like a person editing the cloud directly. Use it to create drift.</p><div class="two" style="margin:12px 0"><div><label for="addr">Resource</label><select id="addr">${has.map(r=>`<option value="${esc(r.address)}">${esc(nice(r.address))}</option>`).join("")}</select></div><div class="two"><div><label for="tk">Tag name</label><input id="tk" value="CostCenter"></div><div><label for="tv">Tag value</label><input id="tv" value="cc-1234"></div></div></div>
+  <div class="btns"><button onclick="lab(this,'console-tag')">Set tag</button><button onclick="lab(this,'console-attr')">Open public access to storage</button><button class="no" onclick="lab(this,'console-delete')">Delete resource</button></div>`:!sim?"<p>Change a tag in the AWS console to create drift.</p>":'<p class="soft">Apply the plan first. Then you can change resources by hand here.</p>'}
+  <h3 style="margin-top:22px">Test the safety rules</h3><div class="btns"><button onclick="tamper(this)">Tamper with the newest plan</button>${can("requester")&&OV.review.running?'<button onclick="removeStorage(this)">Ask to delete the storage</button>':""}</div>
+  ${adm?`<h3 style="margin-top:22px">Clean up</h3><div class="btns"><button class="no" onclick="cleanup(this)">Delete all resources</button><button class="no" onclick="resetRun(this)">Remove this request</button></div>`:""}`}
 
-function render(aud,val){
-  $("runlbl").textContent=RUN||"none";
-  renderSteps(val);renderRes();renderPlans();renderAI();renderCost();renderValid(val);renderAudit(aud);renderHist();renderDrift();
-  const L=latest();
-  $("bApprove").disabled=!can("approver")||!L||L.approved||L.decision==="deny"||!!L.rejected;
-  $("bReject").disabled=!can("approver")||!L||L.applied||!!L.rejected;renderSentBack();
-  $("bApply").disabled=!can("requester","admin")||!L||!L.approved||L.applied;
-  ["planbtns"].forEach(()=>{});
-}
-function renderSteps(val){
-  const L=latest(),rs=(RES&&RES.resources)||[];
-  const drift=rs.some(r=>r.drifted),ok=val&&val.every(v=>v.passed);
-  const S=[["Request",!!RUN],["Plan",!!L],["Policy",L?(L.decision==="allow"?true:"bad"):false],
-           ["Approve",L&&L.rejected?"bad":!!(L&&L.approved)],["Apply",rs.length>0&&!drift],["Verify",!!ok]];
-  $("steps").innerHTML=S.map(([n,s],i)=>`<div class="step ${s===true?"done":s==="bad"?"bad":""}"><i>${s===true?"✓":s==="bad"?"✕":i+1}</i>${n}</div>`).join("");
-}
-function renderRes(){
-  const rs=(RES&&RES.resources)||[];$("serial").textContent=RES?RES.serial:0;
-  const sel=$("addr"),cur=sel.value;sel.innerHTML=rs.filter(r=>!r.missing).map(r=>`<option>${esc(r.address)}</option>`).join("");if(cur)sel.value=cur;
-  if(!rs.length){$("res").innerHTML='<div class="empty" style="grid-column:1/-1">Nothing provisioned yet. Generate a plan, approve it, then apply.</div>';return}
-  $("res").innerHTML=rs.map(r=>{
-    const tags=(r.attrs.tags||{}),other=Object.entries(r.attrs).filter(([k])=>k!=="tags");
-    return `<div class="rc ${r.drifted?"drift":""}"><div class="t">${esc(r.address.split(".").slice(-2).join("."))} ${r.drifted?'<span class="badge b-update">DRIFT</span>':""}${r.missing?'<span class="badge b-delete">MISSING</span>':""}</div>
-    <div class="id">${esc(r.type)} · ${esc(r.id)}</div>
-    ${Object.entries(tags).map(([k,v])=>`<span class="tag ${["CostCenter"].includes(k)?"x":""}">${esc(k)}=${esc(v)}</span>`).join("")}
-    ${other.map(([k,v])=>`<div class="mono">${esc(k)}: ${esc(v)}</div>`).join("")}</div>`}).join("");
-}
-function renderPlans(){
-  if(!OV||!OV.plans.length){$("plans").innerHTML='<div class="empty">No plans yet</div>';return}
-  $("plans").innerHTML=[...OV.plans].reverse().slice(0,8).map(p=>`<div class="plan ${p.plan_id===OV.latest_plan_id?"cur":""}">
-    <div class="h"><b>${esc(p.kind)}</b><span class="badge b-${esc(p.decision)}">${p.decision.toUpperCase()}</span>
-    ${p.mode==="refresh_only"?'<span class="pill">refresh-only</span>':""}${p.approved?'<span class="badge b-allow">APPROVED</span>':""}${p.applied?'<span class="pill">applied</span>':""}${p.rejected?'<span class="badge b-deny">REJECTED</span>':""}
-    <span class="mono" style="margin-left:auto">${esc(p.plan_id)}</span></div>
-    ${p.changes.length?p.changes.map(c=>`<div class="chg"><span class="${bcls(c.actions)}">${esc(act(c.actions))}</span> ${esc(c.address)}</div>`).join(""):'<div class="mono">no resource changes</div>'}
-    ${(p.drift||[]).map(a=>`<div class="mono">records drift on ${esc(a)}</div>`).join("")}
-    ${p.rejected?`<div class="viol">Rejected by ${esc(p.rejected.by)}. Reason: ${esc(p.rejected.reason)}</div>`:""}
-    <div class="mono">requested by ${esc(p.requested_by)}</div>
-    ${p.violations.map(v=>`<div class="viol">✕ ${esc(v.rule)} ${esc(v.message)}</div>`).join("")}
-    <div class="mono">sha256 ${esc(p.digest.slice(0,32))}…</div></div>`).join("");
-}
-function renderAI(){
-  const L=latest(),a=L&&OV.ai&&OV.ai[L.plan_id],g=OV&&OV.graph;
-  $("aisrc").textContent=!a?"":a.source==="ai"?"written by "+a.model:"fixed rules";
-  if(!a){$("ai").className="empty";$("ai").textContent=L?"No explanation for this plan. Read the plan itself.":"No plan to explain yet";return}
-  $("ai").className="";
-  const col={looks_routine:"b-allow",needs_care:"b-update",ask_a_person:"b-deny"}[a.attention];
-  $("ai").innerHTML=`<div class="h"><span class="badge ${col}">${esc(a.attention.replace(/_/g," ").toUpperCase())}</span></div>
-    <p style="margin:8px 0">${esc(a.summary)}</p>${a.points.map(p=>`<div class="chk"><span>•</span><div>${esc(p)}</div></div>`).join("")}
-    ${a.ignored_instructions?'<div class="viol">Hidden instruction found in the data. It was ignored and recorded.</div>':""}
-    <div class="mono">sources: ${esc(a.citations.join(", "))}</div>
-    <div class="mono">advice only; a person decides</div>
-    ${g?`<div class="mono">${esc(g.engine)}: ${esc(g.path.join(" → "))} → ${esc(g.status.replace(/_/g," "))}</div>`:""}`;
-}
-async function draft(){const t=$("say").value.trim();if(!t){toast("Describe the request first","e");return}
-  toast("Reading your request…");
-  try{const r=await api("POST","/ai/draft-request",{text:t}),f=r.fields;
-    for(const [k,id] of [["owner","owner"],["region","region"],["environment","env"],["budget_usd_month","budget"],["vpc_cidr","cidr"],["storage_gb","gb"]]){
-      if(f[k]===undefined)continue;const el=$(id);
-      if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===f[k])){toast(k+" "+f[k]+" is not offered here","e");continue}
-      el.value=f[k]}
-    liveCost();
-    toast(r.source==="ai"?"Form filled by AI. Check it before you submit.":r.note,r.source==="ai"?"s":"e")}catch(e){}}
-function renderCost(){
-  const L=latest();if(!L){$("cost").textContent="$0.00";$("costlines").innerHTML="";return}
-  $("cost").textContent="$"+L.cost.monthly_usd.toFixed(2);
-  $("costlines").innerHTML=L.cost.lines.map(l=>`<div class="chk"><span>•</span><div>${esc(l.module)} <b>$${l.usd.toFixed(2)}</b><div class="mono">${esc(l.assumption)}</div></div></div>`).join("");
-}
-function renderValid(val){
-  if(!val){$("valid").innerHTML='<div class="empty">Run a request first</div>';return}
-  $("valid").innerHTML=val.map(v=>`<div class="chk"><span style="color:${v.passed?"var(--ok)":"var(--bad)"}">${v.passed?"✓":"✕"}</span>${esc(v.check)}</div>`).join("");
-}
-function renderAudit(aud){
-  if(!aud){$("tl").innerHTML='<div class="empty">No events yet</div>';return}
-  $("chain").textContent=aud.length+" events · hash-chained";
-  $("tl").innerHTML=[...aud].reverse().map(e=>{
-    const bad=/blocked|denied|rejected|refused|required|sent_back/.test(e.event),good=/completed|issued|applied/.test(e.event);
-    const d=e.data||{};const brief=d.code||d.reason||d.decision||d.kind||d.recommendation||"";
-    return `<div class="ev ${bad?"bad":good?"good":""}"><b>${esc(e.event)}</b> ${brief?`<span class="pill">${esc(brief)}</span>`:""}<div class="mono">${esc(e.ts)} · ${esc(e.hash.slice(0,16))}…</div></div>`}).join("");
-}
-function renderHist(){
-  const h=(OV&&OV.drift_history)||[];
-  if(!h.length){$("hist").innerHTML='<div class="empty">No drift detected yet</div>';return}
-  $("hist").innerHTML=[...h].reverse().map(x=>{
-    const c=x.classification,col=c==="intentional"?"b-allow":c==="unauthorized"?"b-deny":"b-update";
-    return `<div class="plan"><div class="h"><span class="badge ${col}">${esc(c.toUpperCase())}</span><b>${esc(x.address)}</b><span class="pill" style="margin-left:auto">${esc(x.resolution)}</span></div>
-    <div class="mono">${esc(JSON.stringify(Object.fromEntries(Object.entries(x.changes).filter(([k,v])=>v&&(typeof v!=="object"||Object.keys(v).length||v.length)))))}</div>
-    <div class="sub">${esc(x.reason)}</div></div>`}).join("");
-}
-function renderDrift(){
-  const r=OV&&OV.drift;if(!r){return}
-  if(!r.drift_detected){$("driftout").innerHTML='<div class="rec">✅ No drift. State matches the real resources.</div>';return}
-  const items=r.items.map(i=>`<div class="plan"><div class="h"><b>${esc(i.address)}</b><span class="badge ${i.decision==="accept"?"b-allow":"b-update"}">${esc(i.decision)}</span>${i.security_relevant?'<span class="badge b-deny">SECURITY</span>':""}</div>
-    <div class="mono">${esc(JSON.stringify({added:i.tag_added,changed:i.tag_changed,removed:i.tag_removed,attrs:i.attr_changed,deleted:i.deleted}))}</div><div class="sub">${esc(i.reason)}</div></div>`).join("");
-  const acc=r.recommendation==="accept_update_code",res=r.recommendation==="restore_apply_plan";
-  $("driftout").innerHTML=items+`<div class="rec"><b>Recommendation: ${esc(r.recommendation.replace(/_/g," "))}</b><div class="sub" style="margin:4px 0 0">${esc(r.rationale)}</div>
-    <div class="mono">runbooks: ${esc((r.citations||[]).join(", "))}</div>
-    <div class="btns">${acc&&can("requester")?'<button class="ok" onclick="accept()">Keep the change: update code</button>':""}${res?'<button class="ok" onclick="restore()">Restore: go to the plan</button>':""}</div></div>`;
-}
+/* ---------- actions ---------- */
+const post=(x,b)=>api("POST",`/runs/${rid()}/${x}`,b||{});
+function decide(btn,kind){const c=DRAFT.trim();ACTERR="";
+  if(kind!=="approve"&&c.length<5){ACTERR=kind==="hold"?"Write what the requester must change (at least 5 characters).":"Write why you are rejecting it (at least 5 characters).";$("cmerr").textContent=ACTERR;$("cm").focus();return}
+  run(btn,async()=>{const r=await post(kind,{plan_id:OV.latest_plan_id,remarks:c,reason:c}),ok=["approved","on_hold","rejected"].includes(r.status);if(ok)DRAFT="";
+    toast(ok?{approve:"Accepted. The requester has been notified.",hold:"On hold. The requester can see your comment.",reject:"Rejected. The requester can see your reason."}[kind]:"Refused: "+plain(r.message)+(r.new_plan?". A new plan is ready for review.":""),ok?"":"e");await load(true)})}
+const removeHold=b=>run(b,async()=>{const r=await post("remove-hold",{plan_id:OV.latest_plan_id});toast(r.status==="awaiting_approval"?"Hold removed. The request is pending again.":r.message,r.status==="awaiting_approval"?"":"e");await load()});
+const applyPlan=b=>run(b,async()=>{const r=await post("apply",{plan_id:OV.latest_plan_id});toast(r.status==="applied"?(r.verification.plan_empty?"Applied. A second plan shows no changes left.":"Applied, but some changes are left. Check for drift."):"Blocked: "+plain(r.message||r.code)+(r.new_plan?". A new plan is ready for review.":""),r.status==="applied"?"":"e");await load(true)});
+const askAI=b=>run(b,async()=>{const r=await post("explain");toast(r.source==="ai"?"The AI wrote a new explanation.":"The AI did not answer: "+(r.why_no_ai||"unknown reason"),r.source==="ai"?"":"e");await load()});
+const detect=b=>run(b,async()=>{const r=await post("drift/detect",{intent:$("intent").value});toast(r.report.drift_detected?"Drift found. See what changed below.":"No drift was found.");OPEN.add("drift");await load()});
+const keepChange=b=>run(b,async()=>{const r=await post("drift/accept");toast(r.status==="awaiting_approval"?"Code updated. The approver must accept it.":r.message,r.status==="awaiting_approval"?"":"e");await load(true)});
+const lab=(b,x)=>{const a=$("addr").value,body={"console-tag":{address:a,key:$("tk").value,value:$("tv").value},"console-attr":{address:"module.storage.aws_s3_bucket_public_access_block.this",attr:"block_public_acls",value:false},"console-delete":{address:a}}[x];
+  run(b,async()=>{await post("sandbox/"+x,body);toast("Changed by hand, outside Terraform. Now check for drift.");OPEN.add("drift");await load()})};
+const tamper=b=>run(b,async()=>{await post("sandbox/tamper-plan",{plan_id:OV.latest_plan_id});toast("The plan file was changed. Accept or Apply will now be refused.");await load()});
+const removeStorage=b=>run(b,async()=>{const r=await post("change",{...OV.review.request,want_storage:false});toast(r.policy.decision==="deny"?"Blocked by policy. The storage is untouched.":"A plan was made. Review it.",r.policy.decision==="deny"?"e":"");await load()});
+function cleanup(b){const t=prompt("Enter the cleanup password that was set when the server started");if(t===null)return;run(b,async()=>{const r=await post("cleanup",{token:t});toast(r.status==="cleaned"?`Deleted ${r.destroyed.length} resources.`:"Refused: "+r.message,r.status==="cleaned"?"":"e");await load()})}
+function resetRun(b){if(!confirm("Remove this request, its plans and its history?"))return;run(b,async()=>{await api("DELETE","/runs/"+rid());toast("Request removed.");location.hash="#/"})}
+function copyRequest(){COPY={...OV.review.request};location.hash="#/new"}
 
-async function approve(){try{const r=await api("POST",`/runs/${RUN}/approve`,{plan_id:latest().plan_id});
-  toast(r.status==="approved"?"Approved · bound to digest, account, workspace, expiry":"Refused: "+r.message,r.status==="approved"?"s":"e");await refresh()}catch(e){}}
-// A sent-back plan with nothing built yet: the requester corrects the same request.
-function correcting(){const L=latest();return !!(L&&L.rejected&&RES&&!RES.resources.length)}
-let filledFor=null;
-function renderSentBack(){const L=latest(),r=L&&L.rejected,fix=correcting(),me=can("requester");
-  $("sentback").classList.toggle("hide",!r);$("bSubmit").textContent=fix?"Submit corrected request":"Generate & plan";
-  if(!r)return;
-  $("sentback").innerHTML=`<h2 style="color:var(--bad)">Request rejected by ${esc(r.by)}</h2><p style="margin:0 0 8px"><b>Reason:</b> ${esc(r.reason)}</p>
-    <div class="sub">${fix?(me?"Correct the form on the left, then click Submit corrected request.":"Waiting for the requester to correct the request."):"Nothing was applied. The requester can detect drift again to prepare a new plan."}</div>`;
-  if(fix&&me&&filledFor!==L.plan_id){filledFor=L.plan_id;const q=OV.request;
-    for(const [k,id] of [["owner","owner"],["region","region"],["environment","env"],["budget_usd_month","budget"],["vpc_cidr","cidr"],["storage_gb","gb"]])$(id).value=q[k];liveCost()}}
-function askReject(){$("why").value="";$("rejbox").classList.remove("hide");$("why").focus()}
-async function sendBack(){try{const r=await api("POST",`/runs/${RUN}/reject`,{plan_id:latest().plan_id,reason:$("why").value.trim()});
-  const ok=r.status==="rejected";toast(ok?"Sent back to the requester with your reason":"Not sent: "+r.message,ok?"s":"e");
-  if(ok||r.code!=="reason_needed"){$("rejbox").classList.add("hide");await refresh()}}catch(e){}}
-async function applyIt(){try{const r=await api("POST",`/runs/${RUN}/apply`,{});
-  if(r.status==="applied")toast(r.verification.plan_empty?"Applied · repeat plan is empty ✓":"Applied · remaining changes need review","s");
-  else toast(`Blocked: ${r.code}.${r.new_plan?" A new plan was created for re-review.":""}`,"e");await refresh()}catch(e){}}
-async function tamper(){const L=latest();if(!L)return;try{await api("POST",`/runs/${RUN}/sandbox/tamper-plan`,{plan_id:L.plan_id});toast("Plan file edited. Approve or Apply will now be refused.","e");await refresh()}catch(e){}}
-async function delReq(){try{const r=await api("POST",`/runs/${RUN}/change`,{...formReq(),want_storage:false});
-  toast(r.policy.decision==="deny"?"Policy denied the delete (P003). Resources untouched.":"Change planned","e");await refresh()}catch(e){}}
-async function cleanup(){const t=prompt("Cleanup authorization token (set SP06_CLEANUP_TOKEN on the server)");if(t===null)return;
-  try{const r=await api("POST",`/runs/${RUN}/cleanup`,{token:t});toast(r.status==="cleaned"?"Destroyed "+r.destroyed.length+" resources":"Denied: "+r.message,r.status==="cleaned"?"s":"e");await refresh()}catch(e){}}
-async function resetRun(){if(!RUN)return;try{await api("DELETE","/runs/"+RUN);RUN=null;OV=RES=null;render();toast("Run reset")}catch(e){}}
+/* ---------- form ---------- */
+function formPage(o){
+  const v=o&&o.review;if(o&&(!can("requester")||v.not_editable))return `<a class="back" href="#/request/${esc(v.run_id)}">Back to the request</a><h1>This request cannot be edited</h1><p>${esc(v.not_editable||"Only the requester can edit it.")}</p>`;
+  if(!can("requester"))return '<h1>Only a requester can create a request</h1>';
+  const q=o?v.request:COPY||{},x=k=>esc(q[k]??{owner:ME.name,budget_usd_month:20,vpc_cidr:"10.20.0.0/24",storage_gb:20}[k]??""),hold=o&&v.status==="on_hold",h=hold&&([...v.history].reverse().find(e=>e.action==="held")||{});
+  const opt=(vals,cur)=>vals.map(([k,t])=>`<option value="${esc(k)}" ${k===cur?"selected":""}>${esc(t)}</option>`).join(""),regs=[...new Set([...ME.regions,...(ME.backend==="sim"?["us-east-1","eu-west-1","ap-south-1"]:[])])];
+  return `<a class="back" href="${o?"#/request/"+esc(v.run_id):"#/"}">${o?"Back to the request":"Back to dashboard"}</a>
+  <div class="head"><div><h1>${!o?"New request":hold?"Edit and resubmit":v.status==="approved"?"Request a revision":"Correct the request"}</h1><p class="soft">${o&&v.status==="approved"?"The approved version stays in use until the revision is approved and applied.":"Rules check it first, then an approver reviews it."}</p></div></div>
+  ${hold?box("on_hold","What the approver asked for",quote(h.by,h.note)):""}
+  <form class="form" id="f" onsubmit="submitForm(event)" oninput="liveCost()">
+  ${o?"":`<div class="f"><label for="say">Describe it in your own words (optional)</label><input id="say" maxlength="300" placeholder="A dev setup in us-east-1, 20 dollars a month, 100 GB"><div class="btns"><button type="button" onclick="aiFill(this)">Fill the form with AI</button></div></div>`}
+  <div class="f"><label for="title">Title</label><input id="title" maxlength="80" value="${x("title")}" placeholder="For example: Storage for the training project"></div>
+  <div class="two"><div class="f"><label for="owner">Owner</label><input id="owner" required value="${x("owner")}"></div>
+  <div class="f"><label for="environment">Environment</label><select id="environment">${opt([["sandbox","Sandbox"],["dev","Dev"],["prod","Prod (blocked in this lab)"]],q.environment)}</select></div>
+  <div class="f"><label for="region">Region</label><select id="region">${opt(regs.map(r=>[r,r+(ME.regions.includes(r)?"":" (not allowed)")]),q.region)}</select></div>
+  <div class="f"><label for="budget_usd_month">Budget per month (USD)</label><input id="budget_usd_month" type="number" min="0.1" step="any" required value="${x("budget_usd_month")}"></div>
+  <div class="f"><label for="storage_gb">Expected storage (GB)</label><input id="storage_gb" type="number" min="1" max="5000" step="1" required value="${x("storage_gb")}"></div>
+  <div class="f"><label for="vpc_cidr">Network range (CIDR)</label><input id="vpc_cidr" required value="${x("vpc_cidr")}"></div></div>
+  <p id="live"></p><p class="err" id="ferr" role="alert"></p>
+  <div class="btns"><button class="primary">${o?(v.status==="approved"?"Submit revision":"Resubmit for review"):"Submit for review"}</button><a class="btn" href="${o?"#/request/"+esc(v.run_id):"#/"}">Cancel</a></div></form>`}
+function liveCost(){const p=ME.s3_usd_per_gb[$("region").value]??ME.s3_usd_per_gb_other,c=(parseInt($("storage_gb").value,10)||0)*p,b=parseFloat($("budget_usd_month").value)||0,no=[];
+  if(c>b)no.push("The cost is over the budget.");if($("environment").value==="prod")no.push("Prod is blocked. Choose sandbox or dev.");if(!ME.regions.includes($("region").value))no.push("This region is not allowed. Choose "+ME.regions.join(" or ")+".");
+  $("live").innerHTML=`Estimated cost: <b>${usd(c)}</b> a month${no.length?`<br><span class="err">${esc(no.join(" "))}</span>`:""}`}
+function submitForm(e){e.preventDefault();const o=route().sub==="edit"?OV:null,b=o?{...o.review.request}:COPY?{...COPY}:{};
+  for(const k of ["title","owner","environment","region","vpc_cidr"])b[k]=$(k).value.trim();b.budget_usd_month=parseFloat($("budget_usd_month").value);b.storage_gb=parseInt($("storage_gb").value,10);$("ferr").textContent="";
+  if(o&&JSON.stringify(b)===JSON.stringify(o.review.request)){$("ferr").textContent="Nothing has changed yet. Edit at least one field.";return}
+  run(e.submitter,async()=>{let id;try{if(o){id=o.run_id;const r=await api("POST",`/runs/${id}/change`,b);toast(r.policy.decision==="allow"?"Resubmitted. The approver has been notified.":"A rule blocks this version. Correct it and try again.",r.policy.decision==="allow"?"":"e")}
+      else{const r=await api("POST","/requests",b);id=r.run_id;COPY=null;toast(r.plan.policy.decision==="allow"?"Submitted. The approver has been notified.":"Submitted, but a rule blocks it. Correct it.",r.plan.policy.decision==="allow"?"":"e")}}
+    catch(x){$("ferr").textContent=x.message;return}location.hash="#/request/"+id})}
+const aiFill=b=>{const t=$("say").value.trim();if(!t){toast("Describe the request first.","e");return}run(b,async()=>{const r=await api("POST","/ai/draft-request",{text:t});
+  for(const [k,v] of Object.entries(r.fields)){const el=$(k);if(!el||el.tagName==="SELECT"&&![...el.options].some(o=>o.value===v))continue;el.value=v}liveCost();toast(r.source==="ai"?"Form filled by AI. Check it before you submit.":r.note,r.source==="ai"?"":"e")})};
 
-async function tagIt(){try{await api("POST",`/runs/${RUN}/sandbox/console-tag`,{address:$("addr").value,key:$("tk").value,value:$("tv").value});toast("Console change made (outside Terraform)","e");await refresh()}catch(e){}}
-function preset(k,v){$("tk").value=k;$("tv").value=v}
-async function openPublic(){try{await api("POST",`/runs/${RUN}/sandbox/console-attr`,{address:"module.storage.aws_s3_bucket_public_access_block.this",attr:"block_public_acls",value:false});toast("S3 public ACL block disabled by hand","e");await refresh()}catch(e){}}
-async function delRes(){if(!$("addr").value)return;try{await api("POST",`/runs/${RUN}/sandbox/console-delete`,{address:$("addr").value});toast("Resource deleted by hand","e");await refresh()}catch(e){}}
-
-async function detect(){try{const r=await api("POST",`/runs/${RUN}/drift/detect`,{intent:$("intent").value});
-  toast(r.report.drift_detected?"Drift found · "+r.report.recommendation.replace(/_/g," "):"No drift","s");await refresh();
-  document.querySelector('[data-t="drift"]').click()}catch(e){}}
-const showPlans=()=>document.querySelector('[data-t="main"]').click();
-async function accept(){try{const r=await api("POST",`/runs/${RUN}/drift/accept`);
-  toast(r.status==="awaiting_approval"?"Code updated. An approver must now approve the sync plan.":(r.message||"refused"),r.status==="awaiting_approval"?"s":"e");await refresh();showPlans()}catch(e){}}
-function restore(){showPlans();toast("The restore plan is ready. An approver must approve it before it can be applied.")}
-
-let CAT=null;
-async function search(){
-  const q=$("q").value.trim();
-  const docs=q?(await api("GET","/catalog/search?q="+encodeURIComponent(q))).map(x=>({...x.doc,score:x.score})):(CAT||(CAT=await api("GET","/catalog")));
-  $("cat").innerHTML=docs.map(d=>`<div class="plan"><div class="h"><b>${esc(d.title)}</b><span class="pill">${esc(d.kind)}</span>${d.score!==undefined?`<span class="pill">score ${d.score}</span>`:""}</div>
-    <div class="sub">${esc(d.text)}</div>
-    ${d.kind==="module"?`<div class="h" style="margin-top:8px"><span class="badge ${d.approved?"b-allow":"b-deny"}">${d.approved?"APPROVED":"NOT APPROVED"}</span><span class="pill">$${d.monthly_cost_usd.toFixed(2)}/mo</span><span class="pill">${esc(d.allowed_environments.join(", "))}</span></div>`:`<div class="mono">${esc(d.id)}</div>`}</div>`).join("");
-}
-// Look for the other person's actions every 5 seconds, so nobody has to press F5.
-let SEEN="",busy=false;
-setInterval(async()=>{if(!ME||busy||document.hidden)return;busy=true;
-  try{const get=async p=>{const r=await fetch(p);if(!r.ok)throw 0;return r.json()};
-    const runs=(await get("/runs")).filter(r=>r.plans),id=runs.length?runs[runs.length-1].run_id:null;
-    const now=id?JSON.stringify(await get("/runs/"+id)):"";
-    if(SEEN!==now&&(id!==RUN||now!==JSON.stringify(OV))){RUN=id;OV=RES=null;await refresh()}
-    SEEN=now}catch(e){}finally{busy=false}},5000);
+/* ---------- modules, notifications, session ---------- */
+function modulesPage(){const m=DOCS.filter(d=>d.kind==="module"),g=DOCS.filter(d=>d.kind!=="module");
+  return `<div class="head"><div><h1>Approved modules</h1><p class="soft">The building blocks a request can use, and the guides behind the advice.</p></div></div><div class="list" style="padding:4px 18px"><table><tr><th>Module</th><th>Allowed in</th><th>State</th></tr>${m.map(d=>`<tr><td><b>${esc(d.title)}</b><br><span class="small soft">${esc(d.text)}</span></td><td>${esc(d.allowed_environments.join(", "))}</td><td>${d.approved?'<span class="st approved">Approved</span>':'<span class="st plain">Not approved</span>'}</td></tr>`).join("")}</table></div>
+  <h2>Guides</h2><div class="list" style="padding:4px 18px"><table>${g.map(d=>`<tr><td><code>${esc(d.id)}</code></td><td><b>${esc(d.title)}</b><br><span class="small soft">${esc(d.text)}</span></td></tr>`).join("")}</table></div>`}
+const MSG={submitted:"sent a new request",resubmitted:"updated the request",revised:"asked for a revision",new_review:"A new review is needed",fix_requested:"asked you to review a drift fix",held:"put your request on hold",hold_removed:"removed the hold",approved:"approved your request",rejected:"rejected your request",fix_approved:"approved your drift fix",fix_rejected:"rejected your drift fix"};
+function closeBell(){$("pop").classList.add("hide");$("bell").setAttribute("aria-expanded","false")}
+async function toggleBell(){if(!$("pop").classList.contains("hide"))return closeBell();
+  $("pop").innerHTML=NOTES.map(n=>`<a href="#/request/${esc(n.run_id)}" class="${n.unread?"new":""}" onclick="closeBell()"><b>${n.by==="system"?"":esc(n.by)+" "}${MSG[n.action]}</b><br>${esc(n.title)}${n.note?`<br><span class="small">${esc(n.note)}</span>`:""}<br><span class="small soft">${when(n.at)}</span></a>`).join("")||'<div class="empty">No notifications yet.</div>';
+  $("pop").classList.remove("hide");$("bell").setAttribute("aria-expanded","true");
+  try{await api("POST","/notifications/seen");NOTES.forEach(n=>n.unread=false);$("bell").textContent="Notifications"}catch(e){}}
+document.addEventListener("click",e=>{if(!e.target.closest(".bell"))closeBell()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeBell()});
+function loginPage(m){$("view").innerHTML=`<form class="form" style="max-width:400px;margin:40px auto" onsubmit="signIn(event)"><h1 style="margin-bottom:4px">Drift Guardian</h1><p class="soft" style="margin-bottom:20px">Request, review and check cloud changes.</p><div class="f"><label for="ln">User name</label><input id="ln" autocomplete="username" required></div><div class="f"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div><p class="err" role="alert">${esc(m)}</p><button class="primary">Sign in</button></form>`}
+async function signIn(e){e.preventDefault();const n=$("ln").value.trim();try{await api("POST","/login",{name:n,password:$("lp").value});await init()}catch(x){loginPage(x.message);$("ln").value=n}}
+async function signOut(){try{await api("POST","/logout")}finally{ME=null;location.hash="";location.reload()}}
+async function init(){const r=await fetch("/me");if(!r.ok)return loginPage("");ME=await r.json();$("top").classList.remove("hide");$("who").innerHTML=`<b>${esc(ME.name)}</b>, ${esc(ME.role)}`;
+  $("realbar").classList.toggle("hide",ME.backend==="sim");$("foot").textContent=`SP-06, version 2.0. ${ME.backend==="sim"?"Simulator, no real AWS":"Real AWS, account ending "+ME.account.slice(-4)}. AI: ${ME.ai}. Workflow: ${ME.engine}.`;await load()}
+// Look for other people's actions every 5 seconds. Never redraw while someone is typing.
+setInterval(async()=>{if(!ME||busy||document.hidden||route().sub==="edit"||route().page==="new")return;const h=location.hash;
+  try{const l=await api("GET","/requests"),id=rid(),o=id?await api("GET","/runs/"+id):null;if(busy||h!==location.hash)return;
+    const fresh=l.notifications.filter(n=>n.unread&&!NOTES.some(m=>m.at===n.at&&m.run_id===n.run_id));
+    if(JSON.stringify([l.requests,l.notifications])===JSON.stringify([LIST,NOTES])&&(!id||JSON.stringify(o)===JSON.stringify(OV)))return;
+    if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName))return;
+    LIST=l.requests;NOTES=l.notifications;if(id)await loadOne(id);const y=scrollY;render();scrollTo(0,y);
+    fresh.slice(0,2).forEach(n=>toast((n.by==="system"?"":n.by+" ")+MSG[n.action]+": "+n.title))}catch(e){}},5000);
 init();
 </script>
 </body>

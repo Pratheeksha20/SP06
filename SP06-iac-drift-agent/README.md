@@ -40,25 +40,29 @@ Open http://127.0.0.1:8006/. API docs are at http://127.0.0.1:8006/docs. Press `
 | Role | Can do |
 |---|---|
 | requester | Request, change, detect drift, propose keeping drift, apply an approved plan, lab helpers |
-| approver | Approve a plan that somebody else requested, or reject it with a reason |
+| approver | Approve, hold or reject a plan that somebody else requested |
 | admin | Cleanup, reset, apply an approved plan, lab helpers. Cannot approve |
 
 ---
 
 ## 2. Use the dashboard
 
-Use two browser windows: a normal one for the requester and a private one for the approver.
+The dashboard lists every request by title and status. Click a title to open it. Each window updates by itself every 5 seconds.
 
-1. **Requester:** fill the form and click *Generate & plan*. Try `prod` to see the policy deny it.
-2. **Approver:** reload the page, read the plan, click *Approve latest*.
-   To refuse it, click *Reject latest*, write what must change and click *Send back*. The approver never edits the request:
-   the requester corrects the form and clicks *Submit corrected request*, which creates a new plan to review.
-3. **Requester:** reload, click *Apply approved plan*. *Verify* turns green.
-4. **Requester, operator console:** set a tag, open S3 public access or delete a resource by hand.
-5. **Requester, Drift tab:** pick the intent and click *Detect drift*. Choose *Keep the change* or *Restore*.
-   Both only prepare a plan. The approver must approve it before it can be applied.
-6. **Tamper test:** click *Tamper with plan file* before or after approval. Approve or Apply is refused and a new plan appears.
-7. **Request storage removal** shows the delete being denied.
+| Status | Meaning |
+|---|---|
+| Pending | Waiting for the approver |
+| On hold | The approver asked for a change. The requester edits it and resubmits it |
+| Approved | Accepted. It can be applied. It cannot be edited, but the requester can ask for a revision |
+| Rejected | Closed for good, with a reason |
+
+1. **Requester:** *New request*, fill the form, *Submit for review*.
+2. **Approver:** open it and choose *Accept*, *Hold* or *Reject*. Hold and Reject need a comment.
+3. **Requester:** after a hold, *Edit and resubmit*. After an approval, *Apply approved plan* within 15 minutes.
+4. **Drift:** open *Lab tools*, *Set tag*, then *Check for drift*. The approver accepts or rejects the fix.
+5. **Tamper test:** *Tamper with the newest plan* before the approver accepts it. Accept is refused and a new plan appears.
+
+*History and comments* keeps every version, comment and decision. A new revision cancels an approval that was not used yet.
 
 ---
 
