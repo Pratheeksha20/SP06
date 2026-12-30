@@ -15,6 +15,7 @@ from .catalog import Corpus
 from .config import Settings
 from .engine import make_runner
 from .models import ResourceSpec
+from .redact import redact
 from .trace import Trace
 
 REPLAN_CODES = {"digest_mismatch", "stale_plan", "expired", "bad_signature", "apply_failed"}
@@ -141,6 +142,7 @@ class Workflow:
     def change_request(self, raw: dict | str) -> dict:
         """A modified request against an existing run. Denied plans revert the working config."""
         new_spec = requirements.run(raw, request_id=self.run_id)
+        self.audit.record("request_changed", request=new_spec.request.model_dump())
         self._design_and_generate(new_spec)
         bundle = self._plan("change")
         if bundle["policy"]["decision"] == "deny":
@@ -157,6 +159,9 @@ class Workflow:
     def approve(self, plan_id: str | None = None, approver: str = "arb-reviewer") -> dict:
         plan_id = plan_id or self.ctx["latest_plan_id"]
         b = self.ctx["plans"][plan_id]
+        if b.get("rejected"):
+            self.audit.record("approval_rejected", plan_id=plan_id, approver=approver, code="plan_rejected")
+            return {"status": "refused", "code": "plan_rejected", "message": "this plan was sent back; a corrected plan is needed"}
         try:
             a = appr.issue(Path(b["path"]), plan_id, approver, b["requested_by"], b["policy"], self.cfg,
                            reviewed_digest=b["digest"])
@@ -175,6 +180,34 @@ class Workflow:
                                                               "expires_at": a["expires_at"]})
         return {"status": "approved", "approval": a}
 
+    def reject(self, plan_id: str | None, approver: str, reason: str) -> dict:
+        """Send the newest plan back with a reason. It can never be approved or applied after that."""
+        plan_id = plan_id or self.ctx["latest_plan_id"]
+        b, reason = self.ctx["plans"][plan_id], " ".join(redact(reason).split())
+        if not 5 <= len(reason) <= 300:
+            return {"status": "refused", "code": "reason_needed", "message": "write a reason of 5 to 300 characters"}
+        if b.get("applied"):
+            return {"status": "refused", "code": "already_applied", "message": "this plan was already applied"}
+        if b.get("rejected"):
+            return {"status": "refused", "code": "plan_rejected", "message": "this plan was already sent back"}
+        if plan_id != self.ctx["latest_plan_id"]:
+            return {"status": "refused", "code": "not_latest", "message": "a newer plan exists; reload the page and review that one"}
+        if approver == b["requested_by"]:
+            return {"status": "refused", "code": "separation_of_duties", "message": "the requester cannot review this plan"}
+        b["rejected"] = {"by": approver, "reason": reason, "at": self.cfg.clock()}
+        revoked = self.ctx["approvals"].pop(plan_id, None) is not None
+        origin = b.get("replan_of", b["kind"])
+        if origin == "accept-sync":
+            iac.set_extra_tags(self.dir, self.ctx.get("tags_before_accept", {}))  # undo the proposed code change
+        elif origin == "change" and self.ctx.get("applied_spec"):
+            old = ResourceSpec(**self.ctx["applied_spec"])
+            self._design_and_generate(old)
+            self.ctx["committed_spec"] = old.model_dump()
+        self._save()
+        self.audit.record("plan_sent_back", plan_id=plan_id, approver=approver, reason=reason, approval_revoked=revoked)
+        self.trace.step("approval", "send_back", decision={"decision": "rejected", "plan_id": plan_id})
+        return {"status": "rejected", "plan_id": plan_id, "reason": reason, "approval_revoked": revoked}
+
     def _replan(self, old: dict, reason: str) -> dict:
         new = self._plan("replan", requested_by=old["requested_by"])
         new["replan_of"] = old.get("replan_of", old["kind"])
@@ -189,6 +222,9 @@ class Workflow:
         if b.get("applied"):
             self.audit.record("apply_blocked", plan_id=plan_id, code="already_applied")
             return {"status": "blocked", "code": "already_applied", "message": "this plan was already applied once"}
+        if b.get("rejected"):
+            self.audit.record("apply_blocked", plan_id=plan_id, code="plan_rejected")
+            return {"status": "blocked", "code": "plan_rejected", "message": "this plan was sent back by the approver"}
         if a is None:
             self.audit.record("apply_blocked", plan_id=plan_id, code="no_approval")
             return {"status": "blocked", "code": "no_approval", "message": "plan has no approval"}
@@ -199,6 +235,7 @@ class Workflow:
             res["new_plan"] = self._replan(b, res["code"])
         if res["status"] == "applied":
             b["applied"] = True
+            self.ctx["applied_spec"] = self.ctx["spec"]
             self._save()
         if res["status"] == "applied" and b["kind"] in ("initial", "change", "replan", "drift-restore"):
             self.ctx["committed_spec"] = self.ctx["spec"]
@@ -260,6 +297,8 @@ class Workflow:
             self._save()
             self.audit.record("accept_refused", plan_id=sync["plan_id"], reason="drift changed since review")
             return {"status": "refused", "message": "the drift changed since it was reviewed; detect drift again"}
+        self.ctx["tags_before_accept"] = iac.get_extra_tags(self.dir)
+        self._save()
         patched = iac.accept_extra_tags(self.dir, rep["proposed_code_change"]["extra_tags"])
         self.trace.step("iac", "update_code_for_intentional_drift", output={"extra_tags": patched})
         self.audit.record("accept_proposed", plan_id=sync["plan_id"], requested_by=sync["requested_by"], extra_tags=patched)
@@ -308,7 +347,7 @@ class Workflow:
                 "plans": [{k: v[k] for k in ("plan_id", "kind", "mode", "summary", "digest", "cost", "changes", "requested_by", "drift")}
                           | {"decision": v["policy"]["decision"], "violations": v["policy"]["violations"],
                              "approved": v["plan_id"] in self.ctx["approvals"],
-                             "applied": v.get("applied", False)}
+                             "applied": v.get("applied", False), "rejected": v.get("rejected")}
                           for v in self.ctx["plans"].values()],
                 "graph": self.ctx.get("graph"), "ai": self.ctx.get("ai", {}),
                 "selection": self.ctx.get("selection"), "drift": self.ctx.get("drift"),

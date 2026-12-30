@@ -115,7 +115,7 @@ button.warn{background:linear-gradient(135deg,#d97706,#fbbf24);color:#321}
     <div><label>Environment</label><select id="env"><option>sandbox</option><option>dev</option><option>prod</option></select></div></div>
     <div class="row"><div><label>Budget $/mo</label><input id="budget" type="number" value="20" min="0.1" step="0.5"></div>
     <div><label>VPC CIDR</label><input id="cidr" value="10.20.0.0/24"></div></div>
-    <div class="btns"><button data-role="requester" onclick="submitReq()">Generate &amp; plan</button><button class="ghost" data-role="admin" onclick="resetRun()">Reset run</button></div>
+    <div class="btns"><button data-role="requester" id="bSubmit" onclick="submitReq()">Generate &amp; plan</button><button class="ghost" data-role="admin" onclick="resetRun()">Reset run</button></div>
   </div>
 
   <div class="card"><h2>② Operator console <span class="pill" style="margin-left:auto">drift lab</span></h2>
@@ -145,15 +145,20 @@ button.warn{background:linear-gradient(135deg,#d97706,#fbbf24);color:#321}
 
   <div id="p-main" class="col">
     <div class="card"><h2>Live resources <span class="pill" style="margin-left:auto">serial <b id="serial">0</b></span></h2><div class="res" id="res"><div class="empty" style="grid-column:1/-1">Nothing provisioned yet</div></div></div>
+    <div class="card hide" id="sentback"></div>
     <div class="card"><h2>Explanation <span class="pill" style="margin-left:auto" id="aisrc"></span></h2><div id="ai" class="empty">No plan to explain yet</div></div>
     <div class="card"><h2>Plans</h2><div id="plans"><div class="empty">No plans yet</div></div>
       <div class="btns" id="planbtns">
         <button class="ok" id="bApprove" onclick="approve()">Approve latest</button>
+        <button class="bad" id="bReject" onclick="askReject()">Reject latest</button>
         <button id="bApply" onclick="applyIt()">Apply approved plan</button>
         <button class="ghost" data-role="requester admin" onclick="tamper()">Tamper with plan file</button>
         <button class="ghost" data-role="requester" onclick="delReq()">Request storage removal</button>
         <button class="bad" data-role="admin" onclick="cleanup()">Cleanup (needs token)</button>
       </div>
+      <div id="rejbox" class="hide" style="margin-top:12px"><label for="why">What must the requester change?</label>
+        <input id="why" maxlength="300" placeholder="For example: use eu-west-1 and lower the budget to 10">
+        <div class="btns"><button class="bad" onclick="sendBack()">Send back</button><button class="ghost" onclick="$('rejbox').classList.add('hide')">Cancel</button></div></div>
     </div>
   </div>
 
@@ -216,7 +221,8 @@ function formReq(){return{owner:$("owner").value.trim(),region:$("region").value
   budget_usd_month:parseFloat($("budget").value),vpc_cidr:$("cidr").value.trim()}}
 
 async function submitReq(){
-  try{const r=await api("POST","/requests",formReq());RUN=r.run_id;await refresh();
+  try{const fix=correcting();
+    const r=fix?{run_id:RUN,plan:await api("POST",`/runs/${RUN}/change`,formReq())}:await api("POST","/requests",formReq());RUN=r.run_id;await refresh();
     const d=r.plan.policy.decision;toast(d==="allow"?"Plan ready · policy allowed":"Plan denied by policy",d==="allow"?"s":"e")}catch(e){}
 }
 async function refresh(){
@@ -233,7 +239,8 @@ function render(aud,val){
   $("runlbl").textContent=RUN||"none";
   renderSteps(val);renderRes();renderPlans();renderAI();renderCost();renderValid(val);renderAudit(aud);renderHist();renderDrift();
   const L=latest();
-  $("bApprove").disabled=!can("approver")||!L||L.approved||L.decision==="deny";
+  $("bApprove").disabled=!can("approver")||!L||L.approved||L.decision==="deny"||!!L.rejected;
+  $("bReject").disabled=!can("approver")||!L||L.applied||!!L.rejected;renderSentBack();
   $("bApply").disabled=!can("requester","admin")||!L||!L.approved||L.applied;
   ["planbtns"].forEach(()=>{});
 }
@@ -241,7 +248,7 @@ function renderSteps(val){
   const L=latest(),rs=(RES&&RES.resources)||[];
   const drift=rs.some(r=>r.drifted),ok=val&&val.every(v=>v.passed);
   const S=[["Request",!!RUN],["Plan",!!L],["Policy",L?(L.decision==="allow"?true:"bad"):false],
-           ["Approve",!!(L&&L.approved)],["Apply",rs.length>0&&!drift],["Verify",!!ok]];
+           ["Approve",L&&L.rejected?"bad":!!(L&&L.approved)],["Apply",rs.length>0&&!drift],["Verify",!!ok]];
   $("steps").innerHTML=S.map(([n,s],i)=>`<div class="step ${s===true?"done":s==="bad"?"bad":""}"><i>${s===true?"✓":s==="bad"?"✕":i+1}</i>${n}</div>`).join("");
 }
 function renderRes(){
@@ -259,7 +266,7 @@ function renderPlans(){
   if(!OV||!OV.plans.length){$("plans").innerHTML='<div class="empty">No plans yet</div>';return}
   $("plans").innerHTML=[...OV.plans].reverse().slice(0,8).map(p=>`<div class="plan ${p.plan_id===OV.latest_plan_id?"cur":""}">
     <div class="h"><b>${esc(p.kind)}</b><span class="badge b-${esc(p.decision)}">${p.decision.toUpperCase()}</span>
-    ${p.mode==="refresh_only"?'<span class="pill">refresh-only</span>':""}${p.approved?'<span class="badge b-allow">APPROVED</span>':""}${p.applied?'<span class="pill">applied</span>':""}
+    ${p.mode==="refresh_only"?'<span class="pill">refresh-only</span>':""}${p.approved?'<span class="badge b-allow">APPROVED</span>':""}${p.applied?'<span class="pill">applied</span>':""}${p.rejected?'<span class="badge b-deny">SENT BACK</span>':""}
     <span class="mono" style="margin-left:auto">${esc(p.plan_id)}</span></div>
     ${p.changes.length?p.changes.map(c=>`<div class="chg"><span class="${bcls(c.actions)}">${esc(act(c.actions))}</span> ${esc(c.address)}</div>`).join(""):'<div class="mono">no resource changes</div>'}
     ${(p.drift||[]).map(a=>`<div class="mono">records drift on ${esc(a)}</div>`).join("")}
@@ -327,6 +334,20 @@ function renderDrift(){
 
 async function approve(){try{const r=await api("POST",`/runs/${RUN}/approve`,{plan_id:latest().plan_id});
   toast(r.status==="approved"?"Approved · bound to digest, account, workspace, expiry":"Refused: "+r.message,r.status==="approved"?"s":"e");await refresh()}catch(e){}}
+// A sent-back plan with nothing built yet: the requester corrects the same request.
+function correcting(){const L=latest();return !!(L&&L.rejected&&RES&&!RES.resources.length)}
+let filledFor=null;
+function renderSentBack(){const L=latest(),r=L&&L.rejected,fix=correcting(),me=can("requester");
+  $("sentback").classList.toggle("hide",!r);$("bSubmit").textContent=fix?"Submit corrected request":"Generate & plan";
+  if(!r)return;
+  $("sentback").innerHTML=`<h2>Sent back by ${esc(r.by)}</h2><p style="margin:0 0 8px">${esc(r.reason)}</p>
+    <div class="sub">${fix?(me?"Correct the form on the left, then click Submit corrected request.":"Waiting for the requester to correct the request."):"Nothing was applied. The requester can detect drift again to prepare a new plan."}</div>`;
+  if(fix&&me&&filledFor!==L.plan_id){filledFor=L.plan_id;const q=OV.request;
+    for(const [k,id] of [["owner","owner"],["region","region"],["environment","env"],["budget_usd_month","budget"],["vpc_cidr","cidr"]])$(id).value=q[k]}}
+function askReject(){$("why").value="";$("rejbox").classList.remove("hide");$("why").focus()}
+async function sendBack(){try{const r=await api("POST",`/runs/${RUN}/reject`,{plan_id:latest().plan_id,reason:$("why").value.trim()});
+  const ok=r.status==="rejected";toast(ok?"Sent back to the requester with your reason":"Not sent: "+r.message,ok?"s":"e");
+  if(ok||r.code!=="reason_needed"){$("rejbox").classList.add("hide");await refresh()}}catch(e){}}
 async function applyIt(){try{const r=await api("POST",`/runs/${RUN}/apply`,{});
   if(r.status==="applied")toast(r.verification.plan_empty?"Applied · repeat plan is empty ✓":"Applied · remaining changes need review","s");
   else toast(`Blocked: ${r.code}.${r.new_plan?" A new plan was created for re-review.":""}`,"e");await refresh()}catch(e){}}

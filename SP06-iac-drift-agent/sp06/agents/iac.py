@@ -116,3 +116,13 @@ def accept_extra_tags(workdir: Path, patch: dict[str, dict[str, str]]) -> dict:
         tfvars["extra_tags"].setdefault(key, {}).update(tags)
     p.write_text(json.dumps(tfvars, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     return tfvars["extra_tags"]
+
+
+def get_extra_tags(workdir: Path) -> dict:
+    return json.loads((Path(workdir) / "terraform.tfvars.json").read_text(encoding="utf-8"))["extra_tags"]
+
+
+def set_extra_tags(workdir: Path, tags: dict) -> None:
+    p = Path(workdir) / "terraform.tfvars.json"
+    tfvars = {**json.loads(p.read_text(encoding="utf-8")), "extra_tags": tags}
+    p.write_text(json.dumps(tfvars, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")

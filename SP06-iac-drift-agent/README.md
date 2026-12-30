@@ -40,7 +40,7 @@ Open http://127.0.0.1:8006/. API docs are at http://127.0.0.1:8006/docs. Press `
 | Role | Can do |
 |---|---|
 | requester | Request, change, detect drift, propose keeping drift, apply an approved plan, lab helpers |
-| approver | Approve a plan that somebody else requested |
+| approver | Approve a plan that somebody else requested, or reject it with a reason |
 | admin | Cleanup, reset, apply an approved plan, lab helpers. Cannot approve |
 
 ---
@@ -51,6 +51,8 @@ Use two browser windows: a normal one for the requester and a private one for th
 
 1. **Requester:** fill the form and click *Generate & plan*. Try `prod` to see the policy deny it.
 2. **Approver:** reload the page, read the plan, click *Approve latest*.
+   To refuse it, click *Reject latest*, write what must change and click *Send back*. The approver never edits the request:
+   the requester corrects the form and clicks *Submit corrected request*, which creates a new plan to review.
 3. **Requester:** reload, click *Apply approved plan*. *Verify* turns green.
 4. **Requester, operator console:** set a tag, open S3 public access or delete a resource by hand.
 5. **Requester, Drift tab:** pick the intent and click *Detect drift*. Choose *Keep the change* or *Restore*.

@@ -133,6 +133,16 @@ def approve(run_id: str, body: ApproveBody, user: User = Approver):
     return _wf(run_id, user).approve(body.plan_id, user.name)
 
 
+class RejectBody(BaseModel):
+    plan_id: str | None = None
+    reason: str = ""
+
+
+@app.post("/runs/{run_id}/reject")
+def reject(run_id: str, body: RejectBody, user: User = Approver):
+    return _wf(run_id, user).reject(body.plan_id, user.name, body.reason)
+
+
 @app.post("/runs/{run_id}/apply")
 def apply(run_id: str, body: ApplyBody, user: User = Operator):
     wf = _wf(run_id, user)
@@ -206,7 +216,7 @@ def catalog_all(user: User = SignedIn):
 @app.get("/runs")
 def runs(user: User = SignedIn):
     out = []
-    for p in sorted(cfg.runs_root.glob("req-*/ctx.json")) if cfg.runs_root.exists() else []:
+    for p in sorted(cfg.runs_root.glob("req-*/ctx.json"), key=lambda p: p.stat().st_mtime_ns) if cfg.runs_root.exists() else []:
         ctx = json.loads(p.read_text(encoding="utf-8"))
         out.append({"run_id": p.parent.name, "owner": ctx["spec"]["request"]["owner"],
                     "environment": ctx["spec"]["request"]["environment"], "plans": len(ctx["plans"])})
@@ -231,7 +241,7 @@ def drift_history(run_id: str, user: User = SignedIn):
 @app.post("/runs/{run_id}/change")
 def change(run_id: str, body: dict, user: User = Requester):
     try:
-        return _wf(run_id, user).change_request(body)
+        return graph.run(cfg, "change", user.name, run_id=run_id, request=body)["result"]
     except RequestError as e:
         raise HTTPException(422, e.errors)
 

@@ -1,6 +1,7 @@
 """The six roles as one LangGraph workflow.
 
 provision: requirements -> architecture -> iac -> policy -> explain -> stop and wait for a person
+change:    change -> explain -> stop and wait for a person
 drift:     drift -> explain -> stop and wait for a person
 apply:     execution -> stop
 
@@ -58,6 +59,11 @@ def nodes(cfg: Settings) -> dict:
         ok = b["policy"]["decision"] == "allow"
         return {"plan_id": b["plan_id"], "result": b, "status": "awaiting_approval" if ok else "escalated"}
 
+    def change(s):
+        b = load(s).change_request(s["request"])
+        ok = b["policy"]["decision"] == "allow"
+        return {"plan_id": b["plan_id"], "result": b, "status": "awaiting_approval" if ok else "escalated"}
+
     def drift(s):
         d = load(s).detect_drift(s["intent"])
         rec = d["report"]["recommendation"]
@@ -73,11 +79,11 @@ def nodes(cfg: Settings) -> dict:
         done = r["status"] == "applied" and r["verification"]["plan_empty"]
         return {"result": r, "status": "completed" if done else "awaiting_approval" if r.get("new_plan") else "escalated"}
 
-    return {f.__name__: step(f.__name__, f) for f in (requirements, architecture, iac, policy, drift, explain, execution)}
+    return {f.__name__: step(f.__name__, f) for f in (requirements, architecture, iac, policy, change, drift, explain, execution)}
 
 
-START_NODE = {"provision": "requirements", "drift": "drift", "apply": "execution"}
-EDGES = {"requirements": "architecture", "architecture": "iac", "iac": "policy", "policy": "explain", "drift": "explain"}
+START_NODE = {"provision": "requirements", "change": "change", "drift": "drift", "apply": "execution"}
+EDGES = {"requirements": "architecture", "architecture": "iac", "iac": "policy", "policy": "explain", "change": "explain", "drift": "explain"}
 LAST = ("explain", "execution")
 
 
