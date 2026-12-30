@@ -87,7 +87,7 @@ button.warn{background:linear-gradient(135deg,#d97706,#fbbf24);color:#321}
 <div class="wrap">
 <header>
   <div class="logo">🛡️</div>
-  <div><h1>Drift Guardian</h1><div class="sub">SP-06 · AI-powered provisioning &amp; drift management · sandbox only</div></div>
+  <div><h1>Drift Guardian</h1><div class="sub">SP-06 · AI-powered provisioning &amp; drift management · lab only · <b>version 1.3</b></div></div>
   <div class="sp"></div>
   <span class="pill"><span class="dot"></span><b id="bk">sim</b> backend</span>
   <span class="pill">AI <b id="aion">off</b></span>
@@ -112,9 +112,11 @@ button.warn{background:linear-gradient(135deg,#d97706,#fbbf24);color:#321}
     <div class="btns" style="margin-bottom:6px"><button class="ghost" data-role="requester" onclick="draft()">Fill the form with AI</button></div>
     <label>Owner</label><input id="owner">
     <div class="row"><div><label>Region</label><select id="region"><option>us-east-1</option><option>eu-west-1</option><option>ap-south-1</option></select></div>
-    <div><label>Environment</label><select id="env"><option>sandbox</option><option>dev</option><option>prod</option></select></div></div>
+    <div><label>Environment</label><select id="env"><option>sandbox</option><option>dev</option><option value="prod">prod (blocked in this lab)</option></select></div></div>
     <div class="row"><div><label>Budget $/mo</label><input id="budget" type="number" value="20" min="0.1" step="0.5"></div>
     <div><label>VPC CIDR</label><input id="cidr" value="10.20.0.0/24"></div></div>
+    <label for="gb">Expected S3 storage (GB)</label><input id="gb" type="number" value="20" min="1" max="5000" step="1">
+    <div class="sub" id="live" style="margin-top:6px"></div><div class="viol" id="blocked"></div>
     <div class="btns"><button data-role="requester" id="bSubmit" onclick="submitReq()">Generate &amp; plan</button><button class="ghost" data-role="admin" onclick="resetRun()">Reset run</button></div>
   </div>
 
@@ -211,14 +213,21 @@ async function init(){
   $("login").classList.add("hide");$("app").classList.remove("hide");
   if(!$("owner").value)$("owner").value=ME.name;
   document.querySelectorAll("[data-role]").forEach(b=>{b.disabled=!can(...b.dataset.role.split(" "));if(b.disabled)b.title="Needs role: "+b.dataset.role.replace(" "," or ")});
-  const runs=await api("GET","/runs");
+  liveCost();
+  const runs=(await api("GET","/runs")).filter(r=>r.plans);  // a refused request has no plan to show
   if(runs.length){RUN=runs[runs.length-1].run_id;await refresh()}else render();
 }
 async function signIn(e){e.preventDefault();
   try{await api("POST","/login",{name:$("ln").value.trim(),password:$("lp").value});$("lp").value="";await init()}catch(x){$("lp").value=""}}
 async function signOut(){try{await api("POST","/logout")}finally{location.reload()}}
 function formReq(){return{owner:$("owner").value.trim(),region:$("region").value,environment:$("env").value,
-  budget_usd_month:parseFloat($("budget").value),vpc_cidr:$("cidr").value.trim()}}
+  budget_usd_month:parseFloat($("budget").value),vpc_cidr:$("cidr").value.trim(),storage_gb:parseInt($("gb").value,10)}}
+function liveCost(){if(!ME)return;const p=ME.s3_usd_per_gb[$("region").value]??ME.s3_usd_per_gb_other,c=(parseInt($("gb").value,10)||0)*p,b=parseFloat($("budget").value)||0;
+  $("live").textContent=`About $${c.toFixed(2)} a month for this form`+(c>b?" · over the budget":"");$("live").style.color=c>b?"var(--bad)":"";
+  const no=[];if($("env").value==="prod")no.push("prod is blocked: choose sandbox or dev");
+  if(!ME.regions.includes($("region").value))no.push($("region").value+" is not allowed: choose "+ME.regions.join(" or "));
+  $("blocked").textContent=no.join(". ")}
+["region","env","gb","budget"].forEach(i=>$(i).addEventListener("input",liveCost));
 
 async function submitReq(){
   try{const fix=correcting();
@@ -266,10 +275,11 @@ function renderPlans(){
   if(!OV||!OV.plans.length){$("plans").innerHTML='<div class="empty">No plans yet</div>';return}
   $("plans").innerHTML=[...OV.plans].reverse().slice(0,8).map(p=>`<div class="plan ${p.plan_id===OV.latest_plan_id?"cur":""}">
     <div class="h"><b>${esc(p.kind)}</b><span class="badge b-${esc(p.decision)}">${p.decision.toUpperCase()}</span>
-    ${p.mode==="refresh_only"?'<span class="pill">refresh-only</span>':""}${p.approved?'<span class="badge b-allow">APPROVED</span>':""}${p.applied?'<span class="pill">applied</span>':""}${p.rejected?'<span class="badge b-deny">SENT BACK</span>':""}
+    ${p.mode==="refresh_only"?'<span class="pill">refresh-only</span>':""}${p.approved?'<span class="badge b-allow">APPROVED</span>':""}${p.applied?'<span class="pill">applied</span>':""}${p.rejected?'<span class="badge b-deny">REJECTED</span>':""}
     <span class="mono" style="margin-left:auto">${esc(p.plan_id)}</span></div>
     ${p.changes.length?p.changes.map(c=>`<div class="chg"><span class="${bcls(c.actions)}">${esc(act(c.actions))}</span> ${esc(c.address)}</div>`).join(""):'<div class="mono">no resource changes</div>'}
     ${(p.drift||[]).map(a=>`<div class="mono">records drift on ${esc(a)}</div>`).join("")}
+    ${p.rejected?`<div class="viol">Rejected by ${esc(p.rejected.by)}. Reason: ${esc(p.rejected.reason)}</div>`:""}
     <div class="mono">requested by ${esc(p.requested_by)}</div>
     ${p.violations.map(v=>`<div class="viol">✕ ${esc(v.rule)} ${esc(v.message)}</div>`).join("")}
     <div class="mono">sha256 ${esc(p.digest.slice(0,32))}…</div></div>`).join("");
@@ -290,10 +300,11 @@ function renderAI(){
 async function draft(){const t=$("say").value.trim();if(!t){toast("Describe the request first","e");return}
   toast("Reading your request…");
   try{const r=await api("POST","/ai/draft-request",{text:t}),f=r.fields;
-    for(const [k,id] of [["owner","owner"],["region","region"],["environment","env"],["budget_usd_month","budget"],["vpc_cidr","cidr"]]){
+    for(const [k,id] of [["owner","owner"],["region","region"],["environment","env"],["budget_usd_month","budget"],["vpc_cidr","cidr"],["storage_gb","gb"]]){
       if(f[k]===undefined)continue;const el=$(id);
       if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===f[k])){toast(k+" "+f[k]+" is not offered here","e");continue}
       el.value=f[k]}
+    liveCost();
     toast(r.source==="ai"?"Form filled by AI. Check it before you submit.":r.note,r.source==="ai"?"s":"e")}catch(e){}}
 function renderCost(){
   const L=latest();if(!L){$("cost").textContent="$0.00";$("costlines").innerHTML="";return}
@@ -308,8 +319,8 @@ function renderAudit(aud){
   if(!aud){$("tl").innerHTML='<div class="empty">No events yet</div>';return}
   $("chain").textContent=aud.length+" events · hash-chained";
   $("tl").innerHTML=[...aud].reverse().map(e=>{
-    const bad=/blocked|denied|rejected|refused|required/.test(e.event),good=/completed|issued|applied/.test(e.event);
-    const d=e.data||{};const brief=d.code||d.decision||d.kind||d.recommendation||"";
+    const bad=/blocked|denied|rejected|refused|required|sent_back/.test(e.event),good=/completed|issued|applied/.test(e.event);
+    const d=e.data||{};const brief=d.code||d.reason||d.decision||d.kind||d.recommendation||"";
     return `<div class="ev ${bad?"bad":good?"good":""}"><b>${esc(e.event)}</b> ${brief?`<span class="pill">${esc(brief)}</span>`:""}<div class="mono">${esc(e.ts)} · ${esc(e.hash.slice(0,16))}…</div></div>`}).join("");
 }
 function renderHist(){
@@ -340,10 +351,10 @@ let filledFor=null;
 function renderSentBack(){const L=latest(),r=L&&L.rejected,fix=correcting(),me=can("requester");
   $("sentback").classList.toggle("hide",!r);$("bSubmit").textContent=fix?"Submit corrected request":"Generate & plan";
   if(!r)return;
-  $("sentback").innerHTML=`<h2>Sent back by ${esc(r.by)}</h2><p style="margin:0 0 8px">${esc(r.reason)}</p>
+  $("sentback").innerHTML=`<h2 style="color:var(--bad)">Request rejected by ${esc(r.by)}</h2><p style="margin:0 0 8px"><b>Reason:</b> ${esc(r.reason)}</p>
     <div class="sub">${fix?(me?"Correct the form on the left, then click Submit corrected request.":"Waiting for the requester to correct the request."):"Nothing was applied. The requester can detect drift again to prepare a new plan."}</div>`;
   if(fix&&me&&filledFor!==L.plan_id){filledFor=L.plan_id;const q=OV.request;
-    for(const [k,id] of [["owner","owner"],["region","region"],["environment","env"],["budget_usd_month","budget"],["vpc_cidr","cidr"]])$(id).value=q[k]}}
+    for(const [k,id] of [["owner","owner"],["region","region"],["environment","env"],["budget_usd_month","budget"],["vpc_cidr","cidr"],["storage_gb","gb"]])$(id).value=q[k];liveCost()}}
 function askReject(){$("why").value="";$("rejbox").classList.remove("hide");$("why").focus()}
 async function sendBack(){try{const r=await api("POST",`/runs/${RUN}/reject`,{plan_id:latest().plan_id,reason:$("why").value.trim()});
   const ok=r.status==="rejected";toast(ok?"Sent back to the requester with your reason":"Not sent: "+r.message,ok?"s":"e");
@@ -379,6 +390,14 @@ async function search(){
     <div class="sub">${esc(d.text)}</div>
     ${d.kind==="module"?`<div class="h" style="margin-top:8px"><span class="badge ${d.approved?"b-allow":"b-deny"}">${d.approved?"APPROVED":"NOT APPROVED"}</span><span class="pill">$${d.monthly_cost_usd.toFixed(2)}/mo</span><span class="pill">${esc(d.allowed_environments.join(", "))}</span></div>`:`<div class="mono">${esc(d.id)}</div>`}</div>`).join("");
 }
+// Look for the other person's actions every 5 seconds, so nobody has to press F5.
+let SEEN="",busy=false;
+setInterval(async()=>{if(!ME||busy||document.hidden)return;busy=true;
+  try{const get=async p=>{const r=await fetch(p);if(!r.ok)throw 0;return r.json()};
+    const runs=(await get("/runs")).filter(r=>r.plans),id=runs.length?runs[runs.length-1].run_id:null;
+    const now=id?JSON.stringify(await get("/runs/"+id)):"";
+    if(SEEN!==now&&(id!==RUN||now!==JSON.stringify(OV))){RUN=id;OV=RES=null;await refresh()}
+    SEEN=now}catch(e){}finally{busy=false}},5000);
 init();
 </script>
 </body>

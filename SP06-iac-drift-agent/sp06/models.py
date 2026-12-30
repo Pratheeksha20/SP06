@@ -15,6 +15,7 @@ class ResourceRequest(BaseModel):
     environment: Literal["sandbox", "dev", "prod"]  # prod parses; policy denies it
     budget_usd_month: float = Field(gt=0, le=100000)
     project: str = Field(default="sp06", max_length=24, pattern=r"^sp06(-[a-z0-9]+)*$")
+    storage_gb: int = Field(default=20, ge=1, le=5000)  # expected use; S3 itself has no size limit
     want_network: bool = True
     want_storage: bool = True
     vpc_cidr: str = "10.20.0.0/24"

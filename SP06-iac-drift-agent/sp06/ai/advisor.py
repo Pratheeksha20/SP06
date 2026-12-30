@@ -33,6 +33,7 @@ class Draft(BaseModel):
     environment: Optional[Literal["sandbox", "dev", "prod"]] = None
     budget_usd_month: Optional[float] = None
     vpc_cidr: Optional[str] = None
+    storage_gb: Optional[int] = Field(default=None, description="Expected S3 storage in GB")
 
 
 def _floor(policy: dict, drift: dict | None) -> str:

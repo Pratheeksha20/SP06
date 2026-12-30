@@ -91,6 +91,14 @@ this mode; change a tag in the AWS console instead. When you finish, sign in as 
 
 ---
 
+## 2e. Cost and environments
+
+- The estimate is `expected storage (GB) x assumed S3 price for the region`. VPC and subnet have no charge. The prices are
+  assumptions in `sp06/config.py`; check them in the AWS Pricing Calculator. S3 does not enforce the size.
+- `sandbox` and `dev` are allowed. `prod` is blocked on purpose.
+
+---
+
 ## 3. Features
 
 **Workflow**

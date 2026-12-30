@@ -18,13 +18,13 @@ from .agents.architecture import SelectionError
 from .agents.requirements import RequestError
 from .ai import advisor, graph, model
 from .catalog import Corpus
-from .config import Settings
+from .config import S3_USD_PER_GB, S3_USD_PER_GB_OTHER, Settings
 from .engine import SimConsole
 from .redact import redact
 from .validator import independent_validate
 from .workflow import Workflow
 
-app = FastAPI(title="SP-06 IaC provisioning and drift agent", version="1.1.0")
+app = FastAPI(title="SP-06 IaC provisioning and drift agent", version="1.3.0")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 Requester, Approver = Depends(require("requester")), Depends(require("approver"))
 Operator, Admin = Depends(require("requester", "admin")), Depends(require("admin"))
@@ -109,6 +109,7 @@ def logout(request: Request, response: Response):
 @app.get("/me")
 def me(user: User = SignedIn):
     return {"name": user.name, "role": user.role, "account": cfg.account_id, "backend": cfg.backend, "regions": cfg.allowed_regions,
+            "s3_usd_per_gb": S3_USD_PER_GB, "s3_usd_per_gb_other": S3_USD_PER_GB_OTHER,
             "engine": graph.engine(), "ai": model.model_name() if os.environ.get(model.KEY) else "off"}
 
 
@@ -244,6 +245,8 @@ def change(run_id: str, body: dict, user: User = Requester):
         return graph.run(cfg, "change", user.name, run_id=run_id, request=body)["result"]
     except RequestError as e:
         raise HTTPException(422, e.errors)
+    except SelectionError as e:
+        raise HTTPException(409, str(e))
 
 
 @app.post("/runs/{run_id}/sandbox/tamper-plan")

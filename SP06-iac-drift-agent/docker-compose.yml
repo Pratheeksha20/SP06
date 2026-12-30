@@ -2,7 +2,7 @@ name: planproof
 services:
   app:
     build: .
-    image: planproof:1.1.0
+    image: planproof:1.3.0
     ports:
       - "127.0.0.1:8006:8006" # this computer only
     volumes:

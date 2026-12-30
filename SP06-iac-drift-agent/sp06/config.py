@@ -10,6 +10,10 @@ from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Assumed S3 Standard list prices in USD per GB-month. Check them in the AWS Pricing Calculator before relying on them.
+S3_USD_PER_GB = {"us-east-1": 0.023, "eu-west-1": 0.023, "ap-south-1": 0.025}
+S3_USD_PER_GB_OTHER = 0.026
+
 
 @dataclass
 class Settings:
