@@ -26,7 +26,7 @@ from .redact import redact
 from .validator import independent_validate
 from .workflow import RequestClosed, Workflow
 
-app = FastAPI(title="SP-06 IaC provisioning and drift agent", version="2.0.0")
+app = FastAPI(title="SP-06 IaC provisioning and drift agent", version="2.1.0")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 Requester, Approver = Depends(require("requester")), Depends(require("approver"))
 Operator, Admin = Depends(require("requester", "admin")), Depends(require("admin"))

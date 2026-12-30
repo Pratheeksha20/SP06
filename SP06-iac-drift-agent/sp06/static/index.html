@@ -40,6 +40,8 @@ main{max-width:1120px;margin:auto;padding:28px 24px 48px}
 .empty{padding:28px 18px;color:var(--soft)}
 .back{display:inline-block;margin-bottom:14px;color:var(--accent);font-weight:600;text-decoration:none}.back:hover{text-decoration:underline}
 .steps{display:flex;list-style:none;padding:0;margin:0 0 20px}.steps li{flex:1;border-top:4px solid var(--line);padding-top:8px;margin-right:6px;color:var(--soft);font-size:14px}.steps li.done{border-color:var(--approved);color:var(--ink)}.steps li.now{border-color:var(--c);color:var(--ink);font-weight:650}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px}.tabs button{border:0;background:none;border-radius:6px 6px 0 0;color:var(--soft);padding:10px 14px;border-bottom:3px solid transparent;margin-bottom:-2px}.tabs button:hover{background:var(--tint)}.tabs button[aria-selected=true]{color:var(--accent-dark);border-bottom-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:16px}.card>h2{margin-bottom:10px}
 .act{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:18px 20px;margin-bottom:20px}.act p{margin-top:4px;max-width:75ch}
 .act blockquote{margin:12px 0;padding:10px 14px;background:var(--b);border-radius:6px;overflow-wrap:anywhere}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
@@ -70,7 +72,7 @@ footer{max-width:1120px;margin:auto;padding:0 24px 32px;color:var(--soft);font-s
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let ME=null,LIST=[],NOTES=[],OV=null,RES=null,AUD=[],VAL=[],DOCS=null,busy=false,DRAFT="",ACTERR="",COPY=null;
+let ME=null,LIST=[],NOTES=[],OV=null,RES=null,AUD=[],VAL=[],DOCS=null,busy=false,DRAFT="",ACTERR="",COPY=null,TAB="overview";
 const F={q:"",status:"all",sort:"updated"},OPEN=new Set(["info"]);
 const NAMES={pending:"Pending",approved:"Approved",rejected:"Rejected",on_hold:"On hold"};
 const can=(...r)=>ME&&r.includes(ME.role);
@@ -90,7 +92,7 @@ async function run(btn,fn){if(busy)return;busy=true;const t=btn&&btn.textContent
 /* ---------- routes ---------- */
 const route=()=>{const p=location.hash.replace(/^#\/?/,"").split("/");return{page:p[0]||"home",id:p[1],sub:p[2]}};
 const rid=()=>route().page==="request"?route().id:null;
-addEventListener("hashchange",()=>{DRAFT="";ACTERR="";closeBell();OV=null;OPEN.clear();OPEN.add("info");load(true)});
+addEventListener("hashchange",()=>{DRAFT="";ACTERR="";closeBell();OV=null;TAB="overview";OPEN.clear();OPEN.add("info");load(true)});
 async function load(top){
   const r=route();
   try{const l=await api("GET","/requests");LIST=l.requests;NOTES=l.notifications;if(r.id)await loadOne(r.id);if(r.page==="modules"&&!DOCS)DOCS=await api("GET","/catalog")}
@@ -136,23 +138,37 @@ const last=(...a)=>[...OV.review.history].reverse().find(h=>a.includes(h.action)
 function sec(k,t,hint,body){return `<details class="sec" data-k="${k}" ${OPEN.has(k)?"open":""}><summary><h2>${t}</h2><span class="hint">${esc(hint)}</span></summary><div class="body">${body}</div></details>`}
 function detailPage(){
   const v=OV.review,s=v.status,rq=v.request,p=plan(),drifted=RES.resources.some(r=>r.drifted),live=v.running;
-  const nope=s==="approved"&&p.decision==="deny",cp=nope?[...OV.plans].reverse().find(x=>x.decision==="allow")||p:p,num=(n,w)=>n+" "+w+(n===1?"":"s");
+  const nope=s==="approved"&&p.decision==="deny",cp=nope?[...OV.plans].reverse().find(x=>x.decision==="allow")||p:p;
   const step=(t,done,now)=>`<li class="${done?"done":now?"now":""}" style="${colours(s)}">${t}</li>`;
   return `<a class="back" href="#/">Back to dashboard</a>
   <div class="head"><div><h1>${esc(v.title)}</h1><p class="soft">${esc(v.run_id)}, submitted by ${esc(v.requester)} on ${when(v.created_at)}. Version ${v.revision}.</p></div>${badge(s)}</div>
-  <ol class="steps">${step("Submitted",1)}${step(s==="on_hold"?"On hold":s==="rejected"?"Rejected":"Review",s==="approved",1)}${step("Approved",s==="approved")}${step("Applied",live,v.ready_to_apply)}</ol>
+  <ol class="steps" aria-label="Progress">${step("Request",1)}${step("Plan",1)}${step("Policy",p.decision==="allow"||nope,1)}${step(s==="on_hold"?"On hold":s==="rejected"?"Rejected":"Approve",s==="approved",p.decision==="allow"||s!=="pending")}${step("Apply",live,v.ready_to_apply)}${step("Verify",live&&!drifted&&!v.waiting_fix)}</ol>
   ${panel(v,s,p)}
-  ${sec("info","Submitted information",v.revision>1?"Version "+v.revision:"",infoSec(rq,v))}
-  ${sec("plan",nope?"Blocked revision":"What will change",nope?"Nothing was changed":summaryText(p),planSec(p))}
-  ${sec("ai","Explanation",aiHint(p),aiSec(p))}
-  ${sec("cost","Estimated cost",usd(cp.cost.monthly_usd)+" a month",cp.cost.lines.map(l=>`<p><b>${esc(l.module)}: ${usd(l.usd)}</b><br><span class="soft">${esc(l.assumption)}</span></p>`).join("")+'<p class="soft small">Based on assumed list prices.</p>')}
-  ${sec("res","Live resources",RES.resources.length?RES.resources.length+(drifted?", changed by hand":" running"):"None yet",resSec())}
-  ${live?sec("drift","Drift check",drifted?"Changes found":OV.drift?"Checked":"Not checked yet",driftSec()):""}
-  ${sec("hist","History and comments",v.history.length===1?"1 entry":v.history.length+" entries",histSec(v))}
-  ${sec("plans","All plans",num(OV.plans.length,"plan"),plansSec())}
-  ${!live?"":sec("val","Safety checks",VAL.every(x=>x.passed)?"All passed":VAL.filter(x=>!x.passed).length+" need attention",`<table>${VAL.map(x=>`<tr><td><b class="${x.passed?"":"err"}">${x.passed?"Passed":"Failed"}</b></td><td>${esc(x.check)}</td></tr>`).join("")}</table>`)}
-  ${sec("audit","Audit trail",num(AUD.length,"event"),`<table>${[...AUD].reverse().map(e=>{const d=e.data||{};return `<tr><td class="small soft">${when(Date.parse(e.ts)/1000)}</td><td><b>${esc(e.event.replace(/_/g," "))}</b> ${esc(d.reason||d.code||d.decision||d.kind||"")}</td><td><code>${esc(e.hash.slice(0,12))}</code></td></tr>`}).join("")}</table>`)}
-  ${can("requester","admin")?sec("lab","Lab tools","For the demo",labSec()):""}`}
+  <div class="tabs" role="tablist">${TABS.map(([k,t])=>`<button role="tab" aria-selected="${TAB===k}" onclick="showTab('${k}')">${t}${k==="drift"&&drifted?' <span class="st pending">Found</span>':""}</button>`).join("")}</div>
+  <div role="tabpanel">${{
+  overview:()=>sec("info","Submitted information",v.revision>1?"Version "+v.revision:"",infoSec(rq,v))+
+    sec("plan",nope?"Blocked revision":"What will change",nope?"Nothing was changed":summaryText(p),planSec(p))+
+    sec("ai","Explanation",aiHint(p),aiSec(p))+
+    sec("cost","Estimated cost",usd(cp.cost.monthly_usd)+" a month",cp.cost.lines.map(l=>`<p><b>${esc(l.module)}: ${usd(l.usd)}</b><br><span class="soft">${esc(l.assumption)}</span></p>`).join("")+'<p class="soft small">Based on assumed list prices.</p>'),
+  resources:()=>card("Live resources",resSec())+card("Safety checks",!live?'<p class="soft">These run after the plan is applied.</p>':`<table>${VAL.map(x=>`<tr><td><b class="${x.passed?"":"err"}">${x.passed?"Passed":"Failed"}</b></td><td>${esc(x.check)}</td></tr>`).join("")}</table>`),
+  plans:()=>card("Newest plan",planSec(p))+card("All plans",plansSec()),
+  drift:()=>card("Drift check",live?driftSec():'<p class="soft">Drift means someone changed a resource by hand. You can check for it after an approved plan is applied.</p>')+(can("requester","admin")?card("Lab tools",labSec()):""),
+  drifthistory:()=>card("Drift history",driftHistory()),
+  workflow:()=>card("Workflow",workflowSec(v,s,live)),
+  history:()=>card("Review history",histSec(v)),
+  audit:()=>card("Audit trail",`<p class="soft" style="margin-bottom:10px">Every action is recorded, including refused ones. Each line has a code that links it to the line before, so edits can be noticed.</p><table><tr><th>Time</th><th>Event</th><th>Code</th></tr>${[...AUD].reverse().map(e=>{const d=e.data||{};return `<tr><td class="small soft">${when(Date.parse(e.ts)/1000)}</td><td><b>${esc(e.event.replace(/_/g," "))}</b> ${esc(d.reason||d.code||d.decision||d.kind||"")}</td><td><code>${esc(e.hash.slice(0,12))}</code></td></tr>`}).join("")}</table>`)
+  }[TAB]()}</div>`}
+const TABS=[["overview","Overview"],["resources","Resources"],["plans","Plans"],["drift","Drift"],["drifthistory","Drift history"],["workflow","Workflow"],["history","Review history"],["audit","Audit trail"]];
+const card=(t,b)=>`<section class="card"><h2>${t}</h2>${b}</section>`;
+function showTab(k){TAB=k;const y=scrollY;render();scrollTo(0,y);document.querySelector('.tabs [aria-selected=true]').focus({preventScroll:true})}
+function driftHistory(){return OV.drift_history.length?`<table><tr><th>Found</th><th>Resource</th><th>Type</th><th>Result</th></tr>${[...OV.drift_history].reverse().map(h=>`<tr><td>${when(h.ts)}</td><td>${esc(nice(h.address))}</td><td>${esc(h.classification)}</td><td>${esc(h.resolution)}</td></tr>`).join("")}</table>`:'<p class="soft">No drift has been found for this request.</p>'}
+const ROLES={requirements:["Requirements","Checks the request and turns it into a clear specification"],architecture:["Architecture","Picks an approved module that fits the rules and budget"],iac:["Infrastructure code","Writes the Terraform settings"],policy:["Policy","Makes the plan and checks security, cost and delete rules"],change:["Changed request","Repeats the design, code, plan and policy steps for the new version"],drift:["Drift","Compares the approved setup with what exists"],explain:["Explanation","Explains the result in simple words"],execution:["Execution","Applies only the approved plan, then checks it"]};
+const TASK={provision:"New request",change:"Changed request",drift:"Drift check",apply:"Apply"},END={awaiting_approval:"Waiting for a person",completed:"Completed",escalated:"Sent to a person"};
+function workflowSec(v,s,live){const runs=AUD.filter(e=>e.event==="workflow_finished").map(e=>({ts:e.ts,...e.data})).reverse(),g=runs[0]||OV.graph;
+  if(!g)return '<p class="soft">No workflow run is recorded for this request.</p>';
+  return `<p class="soft" style="margin-bottom:14px">The last run was: <b>${TASK[g.task]||esc(g.task)}</b>, using ${esc(g.engine)}. The workflow always stops for a person before anything is applied.</p>
+  <ol class="hist">${g.path.map(k=>`<li style="--c:var(--approved)"><b>${ROLES[k]?ROLES[k][0]:esc(k)}</b><p class="small soft">${ROLES[k]?ROLES[k][1]:""}</p></li>`).join("")}<li style="--c:var(--${g.status==="completed"?"approved":"pending"})"><b>${END[g.status]||esc(g.status)}</b></li></ol>
+  <h3 style="margin:20px 0 6px">All runs</h3><table><tr><th>Time</th><th>Task</th><th>Steps</th><th>Result</th></tr>${runs.map(x=>`<tr><td class="small">${when(Date.parse(x.ts)/1000)}</td><td>${TASK[x.task]||esc(x.task)}</td><td class="small">${x.path.map(k=>ROLES[k]?ROLES[k][0]:esc(k)).join(", ")}</td><td>${END[x.status]||esc(x.status)}</td></tr>`).join("")}</table>`}
 function box(s,t,body){return `<section class="act" style="${colours(s)}"><h2>${t}</h2>${body}</section>`}
 const quote=(who,t)=>t?`<blockquote><b>${esc(who)}:</b> ${esc(t)}</blockquote>`:"";
 function panel(v,s,p){
@@ -198,8 +214,7 @@ function driftSec(){const d=OV.drift,p=plan(),me=can("requester");
   ${me?`<div class="two" style="align-items:end;margin:12px 0"><div><label for="intent">Was the change planned?</label><select id="intent"><option value="unknown">Not sure</option><option value="intentional">Yes, it was intentional</option><option value="unauthorized">No, it was not authorised</option></select></div><div><button class="primary" onclick="detect(this)">Check for drift</button></div></div>`:""}
   ${!d?"":!d.drift_detected?"<p><b>No drift was found.</b></p>":`<table><tr><th>Resource</th><th>What changed</th><th>Why it matters</th></tr>${items}</table>
   <p style="margin-top:12px"><b>${{accept_update_code:"You can keep this change.",restore_apply_plan:"Restore the approved setup.",manual_review:"A person must look at this."}[rec]||""}</b> ${esc(d.rationale)}</p><p class="small soft">Changed by: unknown, because no cloud audit log is connected.</p>
-  ${rec==="accept_update_code"&&open&&me?'<div class="btns"><button class="primary" onclick="keepChange(this)">Keep the change</button></div>':""}`}
-  ${OV.drift_history.length?`<h3 style="margin-top:20px">Earlier drift</h3><table>${[...OV.drift_history].reverse().map(h=>`<tr><td>${when(h.ts)}</td><td>${esc(nice(h.address))}</td><td>${esc(h.classification)}</td><td>${esc(h.resolution)}</td></tr>`).join("")}</table>`:""}`}
+  ${rec==="accept_update_code"&&open&&me?'<div class="btns"><button class="primary" onclick="keepChange(this)">Keep the change</button></div>':""}`}`}
 function changeText(i){const o=[];if(i.deleted)o.push("Deleted");for(const [k,v] of Object.entries(i.tag_added||{}))o.push(`Tag ${k} added: ${v}`);
   for(const [w,x] of [["Tag",i.tag_changed],["Setting",i.attr_changed]])for(const [k,v] of Object.entries(x||{}))o.push(`${w} ${k}: ${Array.isArray(v)?v.map(y=>JSON.stringify(y)).join(" to "):v&&typeof v==="object"?Object.values(v).map(y=>JSON.stringify(y)).join(" to "):v}`);
   const r=i.tag_removed||{};for(const k of Array.isArray(r)?r:Object.keys(r))o.push(`Tag ${k} removed`);return o.map(esc).join("<br>")}
@@ -224,10 +239,10 @@ function decide(btn,kind){const c=DRAFT.trim();ACTERR="";
 const removeHold=b=>run(b,async()=>{const r=await post("remove-hold",{plan_id:OV.latest_plan_id});toast(r.status==="awaiting_approval"?"Hold removed. The request is pending again.":r.message,r.status==="awaiting_approval"?"":"e");await load()});
 const applyPlan=b=>run(b,async()=>{const r=await post("apply",{plan_id:OV.latest_plan_id});toast(r.status==="applied"?(r.verification.plan_empty?"Applied. A second plan shows no changes left.":"Applied, but some changes are left. Check for drift."):"Blocked: "+plain(r.message||r.code)+(r.new_plan?". A new plan is ready for review.":""),r.status==="applied"?"":"e");await load(true)});
 const askAI=b=>run(b,async()=>{const r=await post("explain");toast(r.source==="ai"?"The AI wrote a new explanation.":"The AI did not answer: "+(r.why_no_ai||"unknown reason"),r.source==="ai"?"":"e");await load()});
-const detect=b=>run(b,async()=>{const r=await post("drift/detect",{intent:$("intent").value});toast(r.report.drift_detected?"Drift found. See what changed below.":"No drift was found.");OPEN.add("drift");await load()});
+const detect=b=>run(b,async()=>{const r=await post("drift/detect",{intent:$("intent").value});toast(r.report.drift_detected?"Drift found. See what changed below.":"No drift was found.");TAB="drift";await load()});
 const keepChange=b=>run(b,async()=>{const r=await post("drift/accept");toast(r.status==="awaiting_approval"?"Code updated. The approver must accept it.":r.message,r.status==="awaiting_approval"?"":"e");await load(true)});
 const lab=(b,x)=>{const a=$("addr").value,body={"console-tag":{address:a,key:$("tk").value,value:$("tv").value},"console-attr":{address:"module.storage.aws_s3_bucket_public_access_block.this",attr:"block_public_acls",value:false},"console-delete":{address:a}}[x];
-  run(b,async()=>{await post("sandbox/"+x,body);toast("Changed by hand, outside Terraform. Now check for drift.");OPEN.add("drift");await load()})};
+  run(b,async()=>{await post("sandbox/"+x,body);toast("Changed by hand, outside Terraform. Now check for drift.");TAB="drift";await load()})};
 const tamper=b=>run(b,async()=>{await post("sandbox/tamper-plan",{plan_id:OV.latest_plan_id});toast("The plan file was changed. Accept or Apply will now be refused.");await load()});
 const removeStorage=b=>run(b,async()=>{const r=await post("change",{...OV.review.request,want_storage:false});toast(r.policy.decision==="deny"?"Blocked by policy. The storage is untouched.":"A plan was made. Review it.",r.policy.decision==="deny"?"e":"");await load()});
 function cleanup(b){const t=prompt("Enter the cleanup password that was set when the server started");if(t===null)return;run(b,async()=>{const r=await post("cleanup",{token:t});toast(r.status==="cleaned"?`Deleted ${r.destroyed.length} resources.`:"Refused: "+r.message,r.status==="cleaned"?"":"e");await load()})}
@@ -281,7 +296,7 @@ function loginPage(m){$("view").innerHTML=`<form class="form" style="max-width:4
 async function signIn(e){e.preventDefault();const n=$("ln").value.trim();try{await api("POST","/login",{name:n,password:$("lp").value});await init()}catch(x){loginPage(x.message);$("ln").value=n}}
 async function signOut(){try{await api("POST","/logout")}finally{ME=null;location.hash="";location.reload()}}
 async function init(){const r=await fetch("/me");if(!r.ok)return loginPage("");ME=await r.json();$("top").classList.remove("hide");$("who").innerHTML=`<b>${esc(ME.name)}</b>, ${esc(ME.role)}`;
-  $("realbar").classList.toggle("hide",ME.backend==="sim");$("foot").textContent=`SP-06, version 2.0. ${ME.backend==="sim"?"Simulator, no real AWS":"Real AWS, account ending "+ME.account.slice(-4)}. AI: ${ME.ai}. Workflow: ${ME.engine}.`;await load()}
+  $("realbar").classList.toggle("hide",ME.backend==="sim");$("foot").textContent=`SP-06, version 2.1. ${ME.backend==="sim"?"Simulator, no real AWS":"Real AWS, account ending "+ME.account.slice(-4)}. AI: ${ME.ai}. Workflow: ${ME.engine}.`;await load()}
 // Look for other people's actions every 5 seconds. Never redraw while someone is typing.
 setInterval(async()=>{if(!ME||busy||document.hidden||route().sub==="edit"||route().page==="new")return;const h=location.hash;
   try{const l=await api("GET","/requests"),id=rid(),o=id?await api("GET","/runs/"+id):null;if(busy||h!==location.hash)return;

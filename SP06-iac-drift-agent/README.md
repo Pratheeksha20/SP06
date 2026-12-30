@@ -59,10 +59,10 @@ The dashboard lists every request by title and status. Click a title to open it.
 1. **Requester:** *New request*, fill the form, *Submit for review*.
 2. **Approver:** open it and choose *Accept*, *Hold* or *Reject*. Hold and Reject need a comment.
 3. **Requester:** after a hold, *Edit and resubmit*. After an approval, *Apply approved plan* within 15 minutes.
-4. **Drift:** open *Lab tools*, *Set tag*, then *Check for drift*. The approver accepts or rejects the fix.
-5. **Tamper test:** *Tamper with the newest plan* before the approver accepts it. Accept is refused and a new plan appears.
+4. **Drift:** open the *Drift* tab, *Set tag*, then *Check for drift*. The approver accepts or rejects the fix.
+5. **Tamper test:** *Tamper with the newest plan* (Drift tab) before the approver accepts it. Accept is refused and a new plan appears.
 
-*History and comments* keeps every version, comment and decision. A new revision cancels an approval that was not used yet.
+The tabs are Overview, Resources, Plans, Drift, Drift history, Workflow, Review history and Audit trail. *Review history* keeps every version, comment and decision. A new revision cancels an approval that was not used yet.
 
 ---
 
